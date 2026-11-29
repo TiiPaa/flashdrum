@@ -194,6 +194,11 @@ pub struct SpecialParamDef {
     /// instead, it works for any instrument without touching the UI.
     pub options: Option<&'static [&'static str]>,
     pub display: SpecialValueDisplay,
+    /// [338] Optional sub-heading inside a section: rows sharing a group are
+    /// drawn under one small label, so one module can hold two ideas (a snare's
+    /// body and its click, its tone envelope and its noise envelope). Display
+    /// only; nothing is persisted.
+    pub group: Option<&'static str>,
 }
 
 /// [287] Specials added after sessions existed: an older lane stores 0 for
@@ -299,6 +304,7 @@ const fn sp(
         curve: 1.0,
         options: None,
         display: SpecialValueDisplay::Number,
+        group: None,
     }
 }
 
@@ -326,6 +332,7 @@ const fn sp_unit(
         curve: 1.0,
         options: None,
         display: SpecialValueDisplay::Number,
+        group: None,
     }
 }
 
@@ -353,6 +360,7 @@ const fn sp_display(
         curve: 1.0,
         options: None,
         display,
+        group: None,
     }
 }
 
@@ -390,6 +398,7 @@ const fn sp_curved(
         curve,
         options: None,
         display: SpecialValueDisplay::Number,
+        group: None,
     }
 }
 
@@ -416,6 +425,7 @@ const fn sp_options(
         curve: 1.0,
         options: Some(options),
         display: SpecialValueDisplay::Number,
+        group: None,
     }
 }
 
@@ -442,6 +452,7 @@ const fn sp_discrete(
         curve: 1.0,
         options: None,
         display: SpecialValueDisplay::Number,
+        group: None,
     }
 }
 
@@ -5915,8 +5926,13 @@ mod tests {
                 ("abyss_drive", " %"),
                 ("crown_sweep", " st"),
                 ("crown_sweep_time", " ms"),
-                ("crown_drift", " st"),
                 ("crown_partial_ratio", " x"),
+                ("crown_snap_width", " ms"),
+                ("crown_click_freq", " Hz"),
+                ("crown_click_decay", " ms"),
+                ("crown_phase", " tr"),
+                ("crown_delay", " ms"),
+                ("crown_drift", " st"),
                 ("crown_noise_highpass", " Hz"),
                 ("crown_noise_lowpass", " Hz"),
                 ("crown_noise_peak", " Hz"),
@@ -5924,11 +5940,7 @@ mod tests {
                 ("crown_noise_attack", " ms"),
                 ("crown_noise_decay", " ms"),
                 ("crown_tail_decay", " ms"),
-                ("crown_phase", " tr"),
-                ("crown_snap_width", " ms"),
-                ("crown_click_freq", " Hz"),
-                ("crown_click_decay", " ms"),
-                ("crown_delay", " ms"),
+                ("crown_mod_rate", " Hz"),
                 ("crown_gate", " ms"),
                 ("crown_gate_release", " ms"),
             ]

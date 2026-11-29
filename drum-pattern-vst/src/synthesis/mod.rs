@@ -1463,7 +1463,7 @@ fn create_voice_for_kind(
             AcEngineKind::Clap,
             AcVoiceSettings::from(VoiceSettings::cl6ac()),
         )),
-        K::Crown => DrumVoiceKind::Crown(CrownVoice::new(sample_rate)),
+        K::Crown => DrumVoiceKind::Crown(CrownVoice::new(sample_rate, DrumVoice::Crown)),
         K::Tm6Ac => DrumVoiceKind::Tm6Ac(AcVoice::new(
             sample_rate,
             AcEngineKind::Tom,
