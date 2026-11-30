@@ -1968,6 +1968,12 @@ pub fn draw_sound_panel(
                     crate::instrument_registry::ParamFamily::Stereo => "Stereo",
                     }
                 };
+                if family == crate::instrument_registry::ParamFamily::Env
+                    && special_defs.iter().any(|d| d.name == "crown_noise_decay")
+                {
+                    draw_crown_amp_modules(ui, &cx, &mut src, state);
+                    continue;
+                }
                 // [282] Each section is a module with its title strip.
                 let section_module = module_begin(ui, Some(section_title));
 
@@ -1983,9 +1989,13 @@ pub fn draw_sound_panel(
                 .find(|d| d.name.ends_with("_texture"));
             // Native-envelope engines expose their own Decay/Release controls,
             // not AHD stages. Do not draw an unrelated AHD graph beside them.
+            // [339] CROWN's tone and noise envelopes share the ONE graph slot
+            // every other instrument uses: same column, same width, no new
+            // layout. Its curves are overlaid in that LCD.
+            let crown_env = family == crate::instrument_registry::ParamFamily::Env
+                && special_defs.iter().any(|d| d.name == "crown_noise_decay");
             let has_graph = (family == crate::instrument_registry::ParamFamily::Env
-                    && (instrument.has_ahd_amp_graph()
-                        || special_defs.iter().any(|d| d.name == "crown_noise_decay")))
+                    && (instrument.has_ahd_amp_graph() || crown_env))
                 || (family == crate::instrument_registry::ParamFamily::Pitch
                     && special_defs.iter().any(|d| d.name.ends_with("_pitch_env")))
                 || (family == crate::instrument_registry::ParamFamily::Filter && has_filter_env)
@@ -4758,6 +4768,66 @@ fn draw_algorithm_row(
     }
 }
 
+
+/// [343] CROWN needs two envelopes, not one shared graph. Each gets its own
+/// module, with its own title and its own graph in the usual right-hand slot:
+/// Tone Envelope (standard Attack/Decay), then Noise Envelope (noise, tail,
+/// gate). Same geometry as every other section, so nothing is clipped.
+fn draw_crown_amp_modules(
+    ui: &mut egui::Ui,
+    cx: &PanelCtx,
+    src: &mut Box<dyn ParamSource + '_>,
+    state: &mut EditorUIState,
+) {
+    for noise in [false, true] {
+        let title = if noise { "Noise Envelope" } else { "Tone Envelope" };
+        let section = module_begin(ui, Some(title));
+        ui.horizontal_top(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(EDITOR_PARAMS_W);
+                ui.set_max_width(EDITOR_PARAMS_W);
+                if noise {
+                    let (_, _) = draw_special_rows(
+                        ui,
+                        cx,
+                        crate::instrument_registry::ParamFamily::Env,
+                        &[],
+                        src,
+                        state,
+                        0.0,
+                    );
+                } else {
+                    let _ = draw_standard_rows(
+                        ui,
+                        cx,
+                        crate::instrument_registry::ParamFamily::Env,
+                        None,
+                        src,
+                        RowValues { freq: 137.0, decay: 0.15, vol: 1.0, filt: 12000.0, attack: 0.0003, release: 0.0, decay_curve: 0.0, release_curve: 0.0, hold: 0.0, filter_env_amount: 0.0, filter_env_decay: 0.05, analog: 0.0, stereo: 0.0 },
+                    );
+                }
+            });
+            let (attack, decay, curve) = if noise {
+                (
+                    src.get(ParamId::Special(14)) / 1000.0,
+                    src.get(ParamId::Special(15)) / 1000.0,
+                    (src.get(ParamId::Special(16)) - 1.0).clamp(-1.0, 1.0),
+                )
+            } else {
+                (
+                    src.get(ParamId::Std(crate::instrument_registry::StandardField::Attack)),
+                    src.get(ParamId::Std(crate::instrument_registry::StandardField::Decay)),
+                    (src.get(ParamId::Special(3)) - 1.0).clamp(-1.0, 1.0),
+                )
+            };
+            crate::ui::envelope_viz::draw_amp_envelope(
+                ui, attack, 0.0, 0.0, decay, curve,
+            );
+        });
+        module_end(ui, section);
+    }
+}
+
 /// [269] The right-hand column of one section: its graph (envelope, filter
 /// envelope, pitch, sample waveform, texture or lane file).
 #[allow(clippy::too_many_arguments)]
@@ -4796,57 +4866,6 @@ fn draw_section_graphs(
     // Right column: graphs (gap so they aren't cramped against the params)
     if has_graph {
         ui.add_space(16.0);
-    }
-    // [338] CROWN: the tone and the noise have their own envelope, so the Amp
-    // section shows two labelled graphs instead of one generic AHD.
-    if family == crate::instrument_registry::ParamFamily::Env
-        && instrument
-            .special_params
-            .iter()
-            .any(|d| d.name == "crown_noise_decay")
-    {
-        // The graph column has a fixed width, like every other section: a
-        // label plus a graph is 104 px tall each, so the column gets its own
-        // explicit vertical allocation and cannot be clipped by the row.
-        ui.allocate_ui_with_layout(
-            Vec2::new(196.0, 0.0),
-            egui::Layout::top_down(egui::Align::Min),
-            |ui| {
-                ui.set_width(196.0);
-                let tone_curve = (src.get(ParamId::Special(3)) - 1.0).clamp(-1.0, 1.0);
-                ui.label(
-                    RichText::new("TONE")
-                        .font(f_sans_sb(9.5))
-                        .color(INK3()),
-                );
-                crate::ui::envelope_viz::draw_amp_envelope(
-                    ui,
-                    attack,
-                    0.0,
-                    0.0,
-                    decay,
-                    tone_curve,
-                );
-                ui.add_space(10.0);
-                let noise_attack = src.get(ParamId::Special(14)) / 1000.0;
-                let noise_decay = src.get(ParamId::Special(15)) / 1000.0;
-                let noise_curve = (src.get(ParamId::Special(16)) - 1.0).clamp(-1.0, 1.0);
-                ui.label(
-                    RichText::new("NOISE")
-                        .font(f_sans_sb(9.5))
-                        .color(INK3()),
-                );
-                crate::ui::envelope_viz::draw_amp_envelope(
-                    ui,
-                    noise_attack,
-                    0.0,
-                    0.0,
-                    noise_decay,
-                    noise_curve,
-                );
-            },
-        );
-        return;
     }
     let sample_graph = if crate::instrument_registry::is_sampler(voice_idx) {
         // [247] Shared with the DSP — Oh6smp (24) plays oh606(),
@@ -5366,64 +5385,6 @@ mod tests {
     /// than the column widened it and shifted every right-aligned row under it.
     /// [282] And it must fit the params column: with the Hz / Note switch in
     /// the row it overflowed by ~70 px, which widened the whole section.
-    #[test]
-    fn crown_amp_section_draws_both_envelopes() {
-        let ctx = egui::Context::default();
-        crate::ui::install_egui_fonts(&ctx);
-        let params = DrumFlashParams::default();
-        let instrument = &crate::instrument_registry::INSTRUMENTS[DrumVoice::Crown as usize];
-        let mut source: Box<dyn ParamSource> = Box::new(VolumeSource { value: 1.0, ..Default::default() });
-        let values = RowValues {
-            freq: 137.0,
-            decay: 0.15,
-            vol: 1.0,
-            filt: 12000.0,
-            attack: 0.0003,
-            release: 0.0,
-            decay_curve: 0.0,
-            release_curve: 0.0,
-            hold: 0.0,
-            filter_env_amount: 0.0,
-            filter_env_decay: 0.05,
-            analog: 0.0,
-            stereo: 0.0,
-        };
-        let mut height = 0.0;
-        let mut width = 0.0;
-        let _ = ctx.run(
-            egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    Vec2::new(560.0, 600.0),
-                )),
-                ..Default::default()
-            },
-            |ctx| {
-                egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
-                    let graph = SectionGraphCtx {
-                        params: &params,
-                        instrument,
-                        slot: 0,
-                        voice_idx: DrumVoice::Crown as usize,
-                    };
-                    draw_section_graphs(
-                        ui,
-                        &graph,
-                        crate::instrument_registry::ParamFamily::Env,
-                        true,
-                        None,
-                        &mut source,
-                        values,
-                    );
-                    height = ui.min_rect().height();
-                    width = ui.min_rect().width();
-                });
-            },
-        );
-        assert!(height > 220.0, "both envelopes must be laid out, got {height} px");
-        let _ = width;
-    }
-
     #[test]
     fn banner_glow_paints_added_light_not_a_veil() {
         let ctx = egui::Context::default();
