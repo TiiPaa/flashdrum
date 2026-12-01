@@ -438,7 +438,7 @@ pub fn embedded(kind: TrackInstrumentKind) -> (&'static str, &'static [u8]) {
         K::Crown => embedded(K::Snare),
         K::Ferroskin => embedded(K::Snare),
         K::PrismHat => embedded(K::HiHat),
-        K::OrbitClay | K::NeonTom => embedded(K::Tom),
+        K::OrbitClay | K::NeonTom | K::Sdsv => embedded(K::Tom),
         K::ArcZap => embedded(K::Buzz),
         K::TidalAlloy => embedded(K::Ride),
         K::MobiusSkin => embedded(K::Perc1),

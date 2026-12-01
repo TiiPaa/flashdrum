@@ -29,6 +29,8 @@ pub mod sample_bank;
 mod saturation;
 mod sd606;
 mod sdrex;
+mod sdsv;
+mod sdsv_voice;
 mod settings;
 mod snare;
 mod snare606;
@@ -57,6 +59,7 @@ pub use delay::{DelayCore, DelayParams, DelayVoice};
 pub use dsp::{decay_curve_amount, shape_decay_curve};
 pub use forge::ForgeVoice;
 pub use crown::CrownVoice;
+pub use sdsv::SdsvVoice;
 use forge::{ForgeKind, ForgeMemory};
 pub use hihat::HiHatVoice;
 pub use kick::KickVoice;
@@ -166,10 +169,12 @@ pub enum DrumVoice {
     AbyssFm = 39,
     /// [334] The synthesised 80s snare.
     Crown = 40,
+    /// [356] SDS-V: analogue drum voice after the Simmons SDS-V.
+    Sdsv = 41,
 }
 
 impl DrumVoice {
-    pub const COUNT: usize = 41;
+    pub const COUNT: usize = 42;
 
     /// [286] An effect (Reverb, Delay), not a sound source: no steps, no note.
     pub const fn is_effect_index(index: usize) -> bool {
@@ -221,6 +226,7 @@ impl DrumVoice {
             38 => Some(Self::MobiusSkin),
             39 => Some(Self::AbyssFm),
             40 => Some(Self::Crown),
+            41 => Some(Self::Sdsv),
             _ => None,
         }
     }
@@ -339,6 +345,10 @@ impl VoiceSettings {
     /// [334] CROWN: the synthesised 80s snare, defaults from the registry.
     pub fn crown() -> Self {
         Self::forge(DrumVoice::Crown)
+    }
+    /// [356] SDS-V, defaults from the registry.
+    pub fn sdsv() -> Self {
+        Self::forge(DrumVoice::Sdsv)
     }
     #[cfg(test)]
     pub fn ion_bloom() -> Self {
@@ -1207,6 +1217,10 @@ pub trait Voice: Send + Sync {
     /// hit (Rift's Advance). The plugin sets it BEFORE `trigger()`; voices
     /// that count nothing ignore it.
     fn set_hit_index(&mut self, _index: u32) {}
+    /// [356] The velocity (0..1) of the hit that `trigger()` is about to start,
+    /// for voices whose timbre follows it (SDS-V bend, filter sweep, rimshot).
+    /// The plugin sets it BEFORE `trigger()`; the others ignore it.
+    fn set_hit_velocity(&mut self, _velocity: f32) {}
     /// [228] The instance's pool of lane textures and which lane this voice
     /// sits on, for voices that read the file the user loaded on their lane
     /// (Rift). Set once after creation; an `Arc` clone, so safe on the audio
@@ -1261,6 +1275,10 @@ macro_rules! drum_voice_kinds {
 
             fn set_hit_index(&mut self, index: u32) {
                 match self { $(Self::$variant(v) => v.set_hit_index(index),)* }
+            }
+
+            fn set_hit_velocity(&mut self, velocity: f32) {
+                match self { $(Self::$variant(v) => v.set_hit_velocity(velocity),)* }
             }
 
             fn set_texture_pool(&mut self, pool: std::sync::Arc<sample_bank::TexturePool>, lane: usize) {
@@ -1340,6 +1358,8 @@ drum_voice_kinds! {
     Tm6Ac(AcVoice),
     /// [334] CROWN: the synthesised 80s snare.
     Crown(CrownVoice),
+    /// [356] SDS-V.
+    Sdsv(SdsvVoice),
 }
 
 fn create_voice_for_kind(
@@ -1464,6 +1484,7 @@ fn create_voice_for_kind(
             AcVoiceSettings::from(VoiceSettings::cl6ac()),
         )),
         K::Crown => DrumVoiceKind::Crown(CrownVoice::new(sample_rate, DrumVoice::Crown)),
+        K::Sdsv => DrumVoiceKind::Sdsv(SdsvVoice::new(sample_rate)),
         K::Tm6Ac => DrumVoiceKind::Tm6Ac(AcVoice::new(
             sample_rate,
             AcEngineKind::Tom,
@@ -1695,6 +1716,7 @@ impl DrumSynthesizer {
             return;
         }
         if let Some(Some(voice)) = self.voices.get_mut(slot_idx) {
+            voice.set_hit_velocity(velocity);
             voice.trigger();
             self.velocities[slot_idx] = velocity;
         }
@@ -1705,6 +1727,7 @@ impl DrumSynthesizer {
             return;
         }
         if let Some(Some(voice)) = self.voices.get_mut(slot_idx) {
+            voice.set_hit_velocity(velocity);
             voice.trigger_hard();
             self.velocities[slot_idx] = velocity;
         }
@@ -2795,6 +2818,7 @@ mod tests {
                 K::Rumble => VoiceSettings::rumble(),
                 K::MidiOut => VoiceSettings::midi_out(),
                 K::Crown => VoiceSettings::crown(),
+                K::Sdsv => VoiceSettings::sdsv(),
                 K::IonBloom
                 | K::Ferroskin
                 | K::PrismHat

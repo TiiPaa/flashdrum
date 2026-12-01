@@ -39,6 +39,8 @@ pub fn standard(voice: usize, field: F) -> String {
                 "Frequency: pitch of the tom, in hertz. The range follows the Model: Low tom 70-200 Hz (124 Hz = the recording), High tom 140-420 Hz (208 Hz = the recording). Changing the Model moves it to that tom's recorded pitch."
             } else if is(voice, &TOMS) {
                 "Frequency: pitch of the tom. It drops a little at the start of each hit (the Deep algorithm plays lower)."
+            } else if voice == V::Sdsv as usize {
+                "Tone: target pitch of the triangle oscillator. Bend sets how far above or below it the hit starts; with a long bend, the target may not be reached before the hit ends."
             } else if voice == V::Snare as usize {
                 "Frequency: pitch of the snare's body, the tone under the noise."
             } else if voice == V::Snare606 as usize {
@@ -73,6 +75,8 @@ pub fn standard(voice: usize, field: F) -> String {
             if is(voice, &[V::IonBloom,V::Ferroskin,V::PrismHat,V::OrbitClay,V::NeonTom,
                 V::ArcZap,V::TidalAlloy,V::MobiusSkin,V::AbyssFm]) {
                 "Decay of this engine's native body/resonance, not an AHD envelope. The hit also has a final fade. Tidal Alloy stops at 2.2 s; Orbit Clay has its own Release, and Abyss FM has an independent Length."
+            } else if voice == V::Sdsv as usize {
+                "Decay: time constant of the SDS-V RC envelope, not the total hit length. A hard hit dies away in roughly 2.2 times this value; softer hits are shorter."
             } else if sampler || voice == V::OneShot as usize {
                 "Decay: length of the fade-out, as a share of the sample."
             } else {
@@ -88,7 +92,9 @@ pub fn standard(voice: usize, field: F) -> String {
         F::Volume => "Volume of this lane (after the saturation). The grid's Vol slider is the same setting.",
         F::FilterFreq => {
             let label = INSTRUMENTS.get(voice).map_or("", |d| d.filter_type_label);
-            if label == "HP" {
+            if voice == V::Sdsv as usize {
+                "Noise Cutoff: resting cutoff of the four-pole low-pass that filters only the noise. Filter Sweep opens it at the hit; it does not filter the triangle body."
+            } else if label == "HP" {
                 "Filter cutoff (high-pass): higher = thinner, less low end."
             } else if label.is_empty() && is(voice, &[V::Buzz, V::Rift, V::OneShot]) {
                 "Filter cutoff. The kind of filter (low-pass, high-pass, band-pass) is chosen in Filter Type."
@@ -416,7 +422,19 @@ Off: every hit plays the Sample chosen below.";
         "crown_delay" => "Body Delay: delays the tone and noise behind the click, for a looser attack.",
         "crown_gate" => "Gate: time after which the whole hit starts closing, like a gated snare.",
         "crown_gate_release" => "Gate Release: how fast it closes once the gate time is reached.",
-        "crown_density" => "Density: soft saturation of the whole hit, for a denser, more compressed sound.",        _ => "",
+        "crown_density" => "Density: soft saturation of the whole hit, for a denser, more compressed sound.",
+        "sdsv_bend" => "Bend: pitch offset at the start of the hit, in octaves. Positive starts high and falls toward Tone; negative starts low and rises. The sweep is linear in hertz, as in the SDS-V model.",
+        "sdsv_bend_time" => "Bend Time: length of the pitch bend relative to Decay. 1 is the original circuit behavior; lower values make a shorter, snappier bend.",
+        "sdsv_bend_mode" => "Bend Mode: Fixed keeps the same bend depth at every velocity. Follows velocity makes soft hits start closer to Tone and hard hits bend farther.",
+        "sdsv_rim" => "Rim Kick: extra upward pitch impulse on hits above 60% velocity, like the SDS-V rimshot response. 0 disables it.",
+        "sdsv_wave" => "Waveform: Triangle is the raw oscillator; Rounded (RC) passes it through the SDS-V's 700 Hz RC network for a softer body.",
+        "sdsv_balance" => "Noise / Tone: balance between the triangle body and filtered noise. 0 is tone only, 1 is noise only.",
+        "sdsv_sweep" => "Filter Sweep: how far the hit opens the noise filter, following velocity. At maximum, a hard hit sweeps up four octaves before closing.",
+        "sdsv_reso" => "Resonance: feedback of the noise filter. High values make the noise ring strongly without self-oscillation.",
+        "sdsv_click" => "Click / Drum: reduces the sustained drum body while leaving the click level unchanged. Higher values emphasize the attack over the body.",
+        "sdsv_click_time" => "Click Time: time for the filtered-noise click to die away, in milliseconds.",
+        "sdsv_click_level" => "Click Level: level of the attack click. 1 is the original circuit, 0 disables the click; values above 1 exaggerate it.",
+        _ => "",
     }
 }
 

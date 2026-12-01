@@ -24,6 +24,7 @@ pub mod ride;
 pub mod rift;
 pub mod sd606;
 pub mod sdrex;
+pub mod sdsv;
 pub mod snare;
 pub mod snare606;
 pub mod tom;

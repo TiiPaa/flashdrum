@@ -12,6 +12,8 @@ use crate::synthesis::DrumVoice;
 mod forge;
 #[path = "instrument_registry/crown.rs"]
 mod crown;
+#[path = "instrument_registry/sdsv.rs"]
+mod sdsv;
 
 pub const SOUND_SETTINGS_FIELD_COUNT: usize = 13;
 
@@ -5461,6 +5463,7 @@ pub const INSTRUMENTS: [InstrumentDef; DrumVoice::COUNT] = [
     forge::MOBIUS_SKIN,
     forge::ABYSS_FM,
     crown::CROWN,
+    sdsv::SDSV,
 ];
 
 /// Highest algo index across all instruments. Used as the shared range of the
@@ -5689,7 +5692,7 @@ mod tests {
         use DrumVoice as V;
         let native = [V::Bd6Ac, V::Sd6Ac, V::Hh6Ac, V::Oh6Ac, V::Cl6Ac, V::Tm6Ac,
             V::IonBloom, V::Ferroskin, V::PrismHat, V::OrbitClay, V::NeonTom, V::ArcZap,
-            V::TidalAlloy, V::MobiusSkin, V::AbyssFm, V::Crown, V::MidiOut, V::Reverb, V::Delay, V::Rumble];
+            V::TidalAlloy, V::MobiusSkin, V::AbyssFm, V::Crown, V::Sdsv, V::MidiOut, V::Reverb, V::Delay, V::Rumble];
         for def in &INSTRUMENTS {
             let expected = !native.iter().any(|v| *v as usize == def.index);
             assert_eq!(def.has_ahd_amp_graph(), expected, "{}", def.name);
@@ -5762,7 +5765,7 @@ mod tests {
     fn mono_voices_do_not_expose_the_stereo_checkbox() {
         // Kick, Tom1-3, B8, Sdrex stay mono. (Rift has the switch since
         // [228]: a stereo user file plays its two channels.)
-        for idx in [0usize, 4, 5, 6, 11, 17, 36, 39] {
+        for idx in [0usize, 4, 5, 6, 11, 17, 36, 39, 41] {
             assert!(
                 !has_stereo(&INSTRUMENTS[idx]),
                 "{} (idx {idx}) unexpectedly exposes Stereo",
@@ -5943,6 +5946,10 @@ mod tests {
                 ("crown_mod_rate", " Hz"),
                 ("crown_gate", " ms"),
                 ("crown_gate_release", " ms"),
+                ("sdsv_bend", " oct"),
+                ("sdsv_bend_time", " x"),
+                ("sdsv_rim", " oct"),
+                ("sdsv_click_time", " ms"),
             ]
         );
 

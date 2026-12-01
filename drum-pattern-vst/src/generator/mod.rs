@@ -158,7 +158,7 @@ fn remap_roles_to_slots(
             TrackInstrumentKind::Ferroskin => 1,
             TrackInstrumentKind::PrismHat => 2,
             TrackInstrumentKind::OrbitClay | TrackInstrumentKind::ArcZap | TrackInstrumentKind::MobiusSkin => 12,
-            TrackInstrumentKind::NeonTom => 4,
+            TrackInstrumentKind::NeonTom | TrackInstrumentKind::Sdsv => 4, // [356] borrow the Tom role
             TrackInstrumentKind::TidalAlloy => 8,
             TrackInstrumentKind::Sdrex => 1,  // borrow the Snare role
             TrackInstrumentKind::Crown => 1,  // [334] borrow the Snare role

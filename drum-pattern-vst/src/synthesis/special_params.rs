@@ -84,6 +84,7 @@ pub const SDREX_ALGOS: &[AlgoDef] = &[AlgoDef { name: "Standard" }];
 
 /// [334] CROWN has no alternative algorithms.
 pub const CROWN_ALGOS: &[AlgoDef] = &[AlgoDef { name: "Standard" }];
+pub const SDSV_ALGOS: &[AlgoDef] = &[AlgoDef { name: "Standard" }];
 
 // ── AC606 voices (ported analogcode engines) ────────────────────────────────
 
@@ -119,6 +120,7 @@ pub fn algos_for(voice: DrumVoice) -> &'static [AlgoDef] {
         DrumVoice::MidiOut => MIDI_OUT_ALGOS,
         // [334] CROWN: one algo.
         DrumVoice::Crown => CROWN_ALGOS,
+        DrumVoice::Sdsv => SDSV_ALGOS,
         DrumVoice::IonBloom
         | DrumVoice::Ferroskin
         | DrumVoice::PrismHat

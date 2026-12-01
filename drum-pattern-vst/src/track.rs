@@ -87,6 +87,8 @@ pub enum TrackInstrumentKind {
     AbyssFm = 37,
     /// [334] CROWN - the synthesised 80s snare.
     Crown = 38,
+    /// [356] SDS-V - analogue drum voice after the Simmons SDS-V.
+    Sdsv = 39,
 }
 
 /// Instrument category used to group the kind pickers/menus
@@ -128,7 +130,7 @@ impl InstrumentCategory {
 }
 
 impl TrackInstrumentKind {
-    pub const COUNT: usize = 39;
+    pub const COUNT: usize = 40;
 
     /// Every kind, in stable declaration order.
     pub const ALL: [Self; Self::COUNT] = [
@@ -171,6 +173,7 @@ impl TrackInstrumentKind {
         Self::MobiusSkin,
         Self::AbyssFm,
         Self::Crown,
+        Self::Sdsv,
     ];
 
     /// Musical family of this kind (grouping for pickers/menus).
@@ -200,7 +203,7 @@ impl TrackInstrumentKind {
             Self::IonBloom | Self::AbyssFm => InstrumentCategory::BassDrum,
             Self::Ferroskin => InstrumentCategory::Snare,
             Self::PrismHat => InstrumentCategory::HiHat,
-            Self::OrbitClay | Self::NeonTom | Self::MobiusSkin => InstrumentCategory::Perc,
+            Self::OrbitClay | Self::NeonTom | Self::MobiusSkin | Self::Sdsv => InstrumentCategory::Perc,
             Self::ArcZap => InstrumentCategory::Fx,
             Self::TidalAlloy => InstrumentCategory::Other,
         }
@@ -279,6 +282,7 @@ impl TrackInstrumentKind {
             36 => Some(Self::MobiusSkin),
             37 => Some(Self::AbyssFm),
             38 => Some(Self::Crown),
+            39 => Some(Self::Sdsv),
             _ => None,
         }
     }
@@ -328,6 +332,7 @@ impl TrackInstrumentKind {
             Self::MobiusSkin => "MS",
             Self::AbyssFm => "AF",
             Self::Crown => "CR",
+            Self::Sdsv => "SV",
         }
     }
 
@@ -372,6 +377,7 @@ impl TrackInstrumentKind {
             Self::MobiusSkin => "MÖBIUS SKIN",
             Self::AbyssFm => "ABYSS FM",
             Self::Crown => "CROWN",
+            Self::Sdsv => "SDS-V",
         }
     }
 
@@ -417,6 +423,7 @@ impl TrackInstrumentKind {
             Self::MobiusSkin => 68,
             Self::AbyssFm => 69,
             Self::Crown => 70,
+            Self::Sdsv => 71,
             // An effect bus plays no note and listens to none; 0 is never matched
             // (`slots_listening_to` skips effect kinds).
             TrackInstrumentKind::Reverb | TrackInstrumentKind::Delay | TrackInstrumentKind::Rumble => 0,
@@ -468,6 +475,7 @@ impl TrackInstrumentKind {
             Self::MobiusSkin => 38,
             Self::AbyssFm => 39,
             Self::Crown => 40,
+            Self::Sdsv => 41,
         }
     }
 
@@ -513,6 +521,7 @@ impl TrackInstrumentKind {
             38 => Some(Self::MobiusSkin),
             39 => Some(Self::AbyssFm),
             40 => Some(Self::Crown),
+            41 => Some(Self::Sdsv),
             _ => None,
         }
     }
