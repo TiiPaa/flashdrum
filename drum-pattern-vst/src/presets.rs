@@ -581,8 +581,9 @@ const DEFAULT_USER_PRESETS: &[(&str, &str, &[u8])] =
 /// new starter presets ship: every install then gets the missing ones once
 /// (v2, 2026-10-26: Apollo, Battlestar, LastWinterV2, Wire; a starter preset the
 /// user had deleted comes back that one time, a file already there never moves).
-/// v4 (2026-12-01): the six SDS-V presets [356].
-const DEFAULT_USER_PRESETS_MARKER: &str = ".default-presets-v4";
+/// v4 (2026-12-01): the six Hexa Drum presets [356]; v5 the same, renamed from SDS-V
+/// before any release.
+const DEFAULT_USER_PRESETS_MARKER: &str = ".default-presets-v5";
 
 /// Copy the starter presets into `Documents/Flash Drum/presets/` the first
 /// time the editor opens. UI thread only (file I/O).

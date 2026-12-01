@@ -216,12 +216,12 @@ mod tests {
     fn starter_presets_match_the_registry_and_sound() {
         use crate::instrument_registry::{ParamWidget, INSTRUMENTS};
         let files = [
-            include_str!("../../assets/presets/default-user/instruments/sdsv-bass.fdinst.json"),
-            include_str!("../../assets/presets/default-user/instruments/sdsv-snare.fdinst.json"),
-            include_str!("../../assets/presets/default-user/instruments/sdsv-tom-1.fdinst.json"),
-            include_str!("../../assets/presets/default-user/instruments/sdsv-tom-2.fdinst.json"),
-            include_str!("../../assets/presets/default-user/instruments/sdsv-tom-3.fdinst.json"),
-            include_str!("../../assets/presets/default-user/instruments/sdsv-sub.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-bass.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-snare.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-tom-1.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-tom-2.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-tom-3.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-sub.fdinst.json"),
         ];
         let def = &INSTRUMENTS[crate::synthesis::DrumVoice::Sdsv as usize];
         for text in files {
@@ -321,7 +321,7 @@ mod tests {
         assert_eq!(kind.drum_voice_index(), 41);
         assert_eq!(def.index, 41);
         assert_eq!(def.midi_note, 71);
-        assert_eq!(def.full_name, "SDS-V");
+        assert_eq!(def.full_name, "HEXA DRUM");
         assert_eq!(def.special_params.len(), 11);
         assert_eq!(kind.category(), crate::track::InstrumentCategory::Perc);
     }

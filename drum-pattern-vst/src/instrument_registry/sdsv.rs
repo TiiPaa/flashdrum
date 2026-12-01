@@ -59,8 +59,8 @@ const fn pg(
 pub(super) const SDSV: InstrumentDef = InstrumentDef {
     index: 41,
     name: "Sdsv",
-    label: "SV",
-    full_name: "SDS-V",
+    label: "HX",
+    full_name: "HEXA DRUM",
     midi_note: 71,
     algo_count: 1,
     standard_params: SDSV_STD,

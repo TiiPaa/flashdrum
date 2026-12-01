@@ -332,7 +332,7 @@ impl TrackInstrumentKind {
             Self::MobiusSkin => "MS",
             Self::AbyssFm => "AF",
             Self::Crown => "CR",
-            Self::Sdsv => "SV",
+            Self::Sdsv => "HX",
         }
     }
 
@@ -377,7 +377,7 @@ impl TrackInstrumentKind {
             Self::MobiusSkin => "MÖBIUS SKIN",
             Self::AbyssFm => "ABYSS FM",
             Self::Crown => "CROWN",
-            Self::Sdsv => "SDS-V",
+            Self::Sdsv => "HEXA DRUM",
         }
     }
 

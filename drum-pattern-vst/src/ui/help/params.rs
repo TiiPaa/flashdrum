@@ -76,7 +76,7 @@ pub fn standard(voice: usize, field: F) -> String {
                 V::ArcZap,V::TidalAlloy,V::MobiusSkin,V::AbyssFm]) {
                 "Decay of this engine's native body/resonance, not an AHD envelope. The hit also has a final fade. Tidal Alloy stops at 2.2 s; Orbit Clay has its own Release, and Abyss FM has an independent Length."
             } else if voice == V::Sdsv as usize {
-                "Decay: time constant of the SDS-V RC envelope, not the total hit length. A hard hit dies away in roughly 2.2 times this value; softer hits are shorter."
+                "Decay: time constant of the RC envelope, not the total hit length. A hard hit dies away in roughly 2.2 times this value; softer hits are shorter."
             } else if sampler || voice == V::OneShot as usize {
                 "Decay: length of the fade-out, as a share of the sample."
             } else {
@@ -426,8 +426,8 @@ Off: every hit plays the Sample chosen below.";
         "sdsv_bend" => "Bend: pitch offset at the start of the hit, in octaves. Positive starts high and falls toward Tone; negative starts low and rises. The sweep is linear in hertz, as in the SDS-V model.",
         "sdsv_bend_time" => "Bend Time: length of the pitch bend relative to Decay. 1 is the original circuit behavior; lower values make a shorter, snappier bend.",
         "sdsv_bend_mode" => "Bend Mode: Fixed keeps the same bend depth at every velocity. Follows velocity makes soft hits start closer to Tone and hard hits bend farther.",
-        "sdsv_rim" => "Rim Kick: extra upward pitch impulse on hits above 60% velocity, like the SDS-V rimshot response. 0 disables it.",
-        "sdsv_wave" => "Waveform: Triangle is the raw oscillator; Rounded (RC) passes it through the SDS-V's 700 Hz RC network for a softer body.",
+        "sdsv_rim" => "Rim Kick: extra upward pitch impulse on hits above 60% velocity, like an analogue rimshot response. 0 disables it.",
+        "sdsv_wave" => "Waveform: Triangle is the raw oscillator; Rounded (RC) passes it through a 700 Hz RC filter for a softer body.",
         "sdsv_balance" => "Noise / Tone: balance between the triangle body and filtered noise. 0 is tone only, 1 is noise only.",
         "sdsv_sweep" => "Filter Sweep: how far the hit opens the noise filter, following velocity. At maximum, a hard hit sweeps up four octaves before closing.",
         "sdsv_reso" => "Resonance: feedback of the noise filter. High values make the noise ring strongly without self-oscillation.",
