@@ -433,6 +433,7 @@ Off: every hit plays the Sample chosen below.";
         "sdsv_reso" => "Resonance: feedback of the noise filter. High values make the noise ring strongly without self-oscillation.",
         "sdsv_click" => "Click / Drum: reduces the sustained drum body while leaving the click level unchanged. Higher values emphasize the attack over the body.",
         "sdsv_click_time" => "Click Time: time for the filtered-noise click to die away, in milliseconds.",
+        "sdsv_vel_bright" => "Velocity Brightness: Classic algorithm only. Fixed opening of the noise filter at full velocity, in octaves; softer hits open it proportionally less. Ignored by the Schematic algorithm.",
         "sdsv_click_level" => "Click Level: level of the attack click. 1 is the original circuit, 0 disables the click; values above 1 exaggerate it.",
         _ => "",
     }

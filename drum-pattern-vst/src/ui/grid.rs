@@ -1246,7 +1246,8 @@ fn draw_empty_slot_lane_v2(
         // The +N chip opens the SHARED category▸kind picker (native menu root,
         // so the submenus work) — identical to the Track-tab Type field and the
         // lane right-click menu.
-        // [286] Lanes 13 and 14 are reserved for effects: their empty chip says so, in amber.
+        // [286] Lanes 13 and 14 are reserved for effects: their empty chip says so ([357]: in
+        // light grey, no hue left for the buttons).
         let fx_slot = crate::track::is_fx_slot(slot_idx);
         let add_btn = egui::Button::new(
             RichText::new(if fx_slot {
@@ -1255,10 +1256,10 @@ fn draw_empty_slot_lane_v2(
                 format!("+{}", slot_idx + 1)
             })
             .font(f_mono_sb(11.0))
-            .color(if fx_slot { AMBER() } else { FAINT() }),
+            .color(if fx_slot { INK2() } else { FAINT() }),
         )
         .fill(BG())
-        .stroke(egui::Stroke::new(1.0, if fx_slot { AMBER() } else { LINE() }))
+        .stroke(egui::Stroke::new(1.0, if fx_slot { LINE2() } else { LINE() }))
         .corner_radius(RADIUS_PAD)
         .min_size(Vec2::new(name_w, 21.0));
         let picker = egui::menu::menu_custom_button(ui, add_btn, |ui| {
@@ -3499,7 +3500,7 @@ fn draw_fusion_edit_box(
                     majw,
                     "Shift",
                     KeycapState::PressedAmber,
-                    rgb(255, 240, 214),
+                    rgb(24, 24, 30), // [357] dark label on the silver key
                     egui::Sense::hover(),
                 );
                 ui.add_space(g);

@@ -321,7 +321,8 @@ pub fn keycap_button_sized(
     let base = match state {
         KeycapState::Rest => INK_KEYCAP,
         KeycapState::PressedBlue => Color32::from_rgb(234, 246, 255),
-        KeycapState::PressedAmber => Color32::from_rgb(255, 240, 214),
+        // [357] dark label on the silver active key
+        KeycapState::PressedAmber => Color32::from_rgb(24, 24, 30),
     };
     let text_color = if enabled {
         base

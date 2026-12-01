@@ -433,9 +433,10 @@ pub fn embedded(kind: TrackInstrumentKind) -> (&'static str, &'static [u8]) {
         K::Rumble => ("instrument-rumble", include_bytes!("../assets/instruments/banners/rumble.png")),
         K::MidiOut => ("instrument-midi-out", include_bytes!("../assets/instruments/banners/midi_out.png")),
         K::Sdsv => ("instrument-hexa", include_bytes!("../assets/instruments/banners/hexa.png")),
+        K::IonBloom => ("instrument-ion-bloom", include_bytes!("../assets/instruments/banners/ion_bloom.png")),
+        K::AbyssFm => ("instrument-abyss-fm", include_bytes!("../assets/instruments/banners/abyss_fm.png")),
         // New engines reuse the existing family artwork, not a different lane's
         // custom image. The banner title is rendered separately from this image.
-        K::IonBloom | K::AbyssFm => embedded(K::Kick),
         K::Crown => embedded(K::Snare),
         K::Ferroskin => embedded(K::Snare),
         K::PrismHat => embedded(K::HiHat),

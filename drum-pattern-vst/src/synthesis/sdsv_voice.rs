@@ -61,8 +61,23 @@ pub const LATENCY_SAMPLES: usize = 15;
 ///
 /// Les valeurs hors plage sont ramenées dans la plage par [`Params::sanitized`],
 /// appelé par [`Voice::trigger`].
+/// Caractère de la voix : quelles lois relient les enveloppes à la hauteur et
+/// au filtre (sdsv-voice 0.3). Les corrections techniques sont communes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Model {
+    /// Lois relues sur le schéma : bend linéaire en Hz, de même durée que le
+    /// decay ; filtre balayé par l'enveloppe qui suit la frappe.
+    #[default]
+    Schematic,
+    /// Lois du premier modèle : bend en octaves sur une enveloppe à seuil,
+    /// filtre balayé par cette enveloppe, plus une ouverture fixe selon la frappe.
+    Classic,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Params {
+    /// Caractère de la voix. Voir [`Model`].
+    pub model: Model,
     /// « Tone » : hauteur visée par le VCO, en Hz. Plage 10 à 5000.
     /// Le son glisse vers cette hauteur sans forcément l'atteindre avant de s'éteindre.
     pub tone: f32,
@@ -102,11 +117,15 @@ pub struct Params {
     pub rim: f32,
     /// Si vrai, le triangle passe par le filtre RC (tout sauf la caisse claire).
     pub rc: bool,
+    /// Modèle `Classic` seulement : ouverture fixe du filtre selon la frappe,
+    /// en octaves à pleine force. Plage 0 à 4. Ignoré en modèle `Schematic`.
+    pub vel_bright: f32,
 }
 
 impl Params {
     /// Grosse caisse.
     pub const BASS: Params = Params {
+        model: Model::Schematic,
         tone: 52.0,
         bend: 1.2,
         bend_time: 1.0,
@@ -121,9 +140,11 @@ impl Params {
         click_level: 1.0,
         rim: 0.0,
         rc: true,
+        vel_bright: 0.0,
     };
     /// Caisse claire : triangle brut, filtre résonant non balayé, rimshot.
     pub const SNARE: Params = Params {
+        model: Model::Schematic,
         tone: 185.0,
         bend: 0.5,
         bend_time: 1.0,
@@ -138,9 +159,11 @@ impl Params {
         click_level: 1.0,
         rim: 0.5,
         rc: false,
+        vel_bright: 0.0,
     };
     /// Tom aigu.
     pub const TOM1: Params = Params {
+        model: Model::Schematic,
         tone: 230.0,
         bend: 1.0,
         bend_time: 1.0,
@@ -155,6 +178,7 @@ impl Params {
         click_level: 1.0,
         rim: 0.0,
         rc: true,
+        vel_bright: 0.0,
     };
     /// Tom médium.
     pub const TOM2: Params = Params {
@@ -172,6 +196,7 @@ impl Params {
     };
     /// Basse tenue : pas de bend, decay long, presque pas de bruit.
     pub const SUB: Params = Params {
+        model: Model::Schematic,
         tone: 41.0,
         bend: 0.0,
         bend_time: 1.0,
@@ -186,6 +211,98 @@ impl Params {
         click_level: 0.4,
         rim: 0.0,
         rc: true,
+        vel_bright: 0.0,
+    };
+
+    /// Grosse caisse, modèle classique.
+    pub const CLASSIC_BASS: Params = Params {
+        model: Model::Classic,
+        tone: 52.0,
+        bend: 1.6,
+        bend_time: 0.30,
+        bend_vel: false,
+        decay: 0.152,
+        cutoff: 350.0,
+        sweep: 0.75,
+        reso: 0.0,
+        bal: 0.40,
+        click: 0.35,
+        click_ms: 78.0,
+        click_level: 1.0,
+        rim: 0.0,
+        rc: true,
+        vel_bright: 1.5,
+    };
+    /// Caisse claire, modèle classique.
+    pub const CLASSIC_SNARE: Params = Params {
+        model: Model::Classic,
+        tone: 185.0,
+        bend: 0.5,
+        bend_time: 0.35,
+        bend_vel: false,
+        decay: 0.125,
+        cutoff: 4200.0,
+        sweep: 0.0,
+        reso: 0.6,
+        bal: 0.62,
+        click: 0.30,
+        click_ms: 120.0,
+        click_level: 1.0,
+        rim: 0.5,
+        rc: false,
+        vel_bright: 1.0,
+    };
+    /// Tom aigu, modèle classique.
+    pub const CLASSIC_TOM1: Params = Params {
+        model: Model::Classic,
+        tone: 230.0,
+        bend: 1.0,
+        bend_time: 0.60,
+        bend_vel: true,
+        decay: 0.188,
+        cutoff: 900.0,
+        sweep: 0.75,
+        reso: 0.0,
+        bal: 0.38,
+        click: 0.30,
+        click_ms: 100.0,
+        click_level: 1.0,
+        rim: 0.0,
+        rc: true,
+        vel_bright: 1.5,
+    };
+    /// Tom médium, modèle classique.
+    pub const CLASSIC_TOM2: Params = Params {
+        tone: 160.0,
+        decay: 0.233,
+        cutoff: 750.0,
+        ..Params::CLASSIC_TOM1
+    };
+    /// Tom grave, modèle classique.
+    pub const CLASSIC_TOM3: Params = Params {
+        tone: 105.0,
+        decay: 0.287,
+        cutoff: 600.0,
+        ..Params::CLASSIC_TOM1
+    };
+    /// Basse tenue, modèle classique.
+    pub const CLASSIC_SUB: Params = Params {
+        model: Model::Classic,
+        tone: 41.0,
+        bend: 0.0,
+        bend_time: 0.30,
+        bend_vel: false,
+        decay: 0.895,
+        cutoff: 200.0,
+        sweep: 0.5,
+        reso: 0.0,
+        bal: 0.05,
+        click: 0.10,
+        click_ms: 40.0,
+        click_level: 0.4,
+        rim: 0.0,
+        rc: true,
+        vel_bright: 1.0,
     };
 
     /// Les six préréglages de la page de démonstration, avec leur nom.
@@ -198,6 +315,24 @@ impl Params {
         ("Sub", Params::SUB),
     ];
 
+    /// Les six préréglages du modèle `Classic`, dans le même ordre.
+    pub const PRESETS_CLASSIC: [(&'static str, Params); 6] = [
+        ("Bass", Params::CLASSIC_BASS),
+        ("Snare", Params::CLASSIC_SNARE),
+        ("Tom 1", Params::CLASSIC_TOM1),
+        ("Tom 2", Params::CLASSIC_TOM2),
+        ("Tom 3", Params::CLASSIC_TOM3),
+        ("Sub", Params::CLASSIC_SUB),
+    ];
+
+    /// Les préréglages du modèle demandé.
+    pub const fn presets(model: Model) -> [(&'static str, Params); 6] {
+        match model {
+            Model::Schematic => Params::PRESETS,
+            Model::Classic => Params::PRESETS_CLASSIC,
+        }
+    }
+
     /// Copie dont chaque champ est ramené dans sa plage. Une valeur non finie
     /// (NaN, infini) est remplacée par la borne basse.
     pub fn sanitized(&self) -> Params {
@@ -209,6 +344,7 @@ impl Params {
             }
         }
         Params {
+            model: self.model,
             tone: c(self.tone, 10.0, 5000.0),
             bend: c(self.bend, -4.0, 4.0),
             bend_time: c(self.bend_time, 0.02, 4.0),
@@ -223,6 +359,7 @@ impl Params {
             click_level: c(self.click_level, 0.0, 2.0),
             rim: c(self.rim, 0.0, 3.0),
             rc: self.rc,
+            vel_bright: c(self.vel_bright, 0.0, 4.0),
         }
     }
 }
@@ -251,6 +388,8 @@ struct Coefs {
     click_gain: f64,
     vca_out: f64,
     use_rc: bool,
+    vel_oct: f64,
+    classic: bool,
 }
 
 /// Une voix monophonique. Une frappe = un appel à [`Voice::trigger`], puis le
@@ -479,7 +618,8 @@ impl Voice {
         // Cibles rechargées.
         self.xa = charge + K_ENV;
         self.xc = 1.0 + K_ENV;
-        self.xb = 1.0;
+        // Enveloppe de bend : tension pure, ou forme à seuil des VCA en modèle classique.
+        self.xb = if p.model == Model::Classic { 1.0 + K_ENV } else { 1.0 };
         self.xf = trig;
         self.xr = 1.0;
 
@@ -523,16 +663,28 @@ impl Voice {
         let tau = p.decay as f64;
         let tau_b = tau * p.bend_time as f64;
         let tau_c = (p.click_ms as f64 / 1000.0) / ln_env;
+        let classic = p.model == Model::Classic;
+        let bend_amp = if p.bend_vel { trig } else { 1.0 };
+        let rim_amp = (trig - 0.6).max(0.0) / 0.4;
         Coefs {
             d_a: (-dt / tau).exp(),
             d_b: (-dt / tau_b).exp(),
             d_c: (-dt / tau_c).exp(),
             d_r: (-dt / RIM_TAU).exp(),
             tone: p.tone as f64,
+            // Écart de hauteur : relatif en Hz (Schematic) ou en octaves (Classic).
             // Cavalier du circuit : enveloppe fixe ou enveloppe qui suit la frappe.
-            bend_dev: ((p.bend as f64).exp2() - 1.0) * if p.bend_vel { trig } else { 1.0 },
+            bend_dev: if classic {
+                p.bend as f64 * bend_amp
+            } else {
+                ((p.bend as f64).exp2() - 1.0) * bend_amp
+            },
             // Seulement sur les frappes fortes.
-            rim_dev: ((p.rim as f64).exp2() - 1.0) * (trig - 0.6).max(0.0) / 0.4,
+            rim_dev: if classic {
+                p.rim as f64 * rim_amp
+            } else {
+                ((p.rim as f64).exp2() - 1.0) * rim_amp
+            },
             cutoff: p.cutoff as f64,
             sweep_oct: SWEEP_OCT * p.sweep as f64,
             // 4 = auto-oscillation
@@ -546,6 +698,9 @@ impl Voice {
             // fois (`DrumSynthesizer::velocity_smoothers`).
             vca_out: if self.velocity_vca { trig.powf(1.5) } else { 1.0 },
             use_rc: p.rc,
+            // Classic : bruit plus brillant si on tape fort, de façon fixe.
+            vel_oct: if classic { p.vel_bright as f64 * trig } else { 0.0 },
+            classic,
         }
     }
 
@@ -587,7 +742,8 @@ impl Voice {
 
         self.eg1 += a * ((self.xa - K_ENV).max(0.0) - self.eg1); // VCA corps
         self.eg2 += a * ((self.xc - K_ENV).max(0.0) - self.eg2); // VCA click
-        self.vb += a * (self.xb - self.vb); // tension envoyée au VCO (bend)
+        let bend_target = if c.classic { (self.xb - K_ENV).max(0.0) } else { self.xb };
+        self.vb += a * (bend_target - self.vb); // enveloppe de bend
         self.vf += a * (self.xf - self.vf); // tension envoyée au filtre (balayage)
         self.vo += a * (c.vca_out - self.vo); // VCA final
         self.xa *= c.d_a;
@@ -597,8 +753,13 @@ impl Voice {
         self.xr *= c.d_r;
 
         // 2. VCO triangle à commande linéaire : f = tone·(1 + écart·enveloppe).
-        let f =
-            (c.tone * (1.0 + c.bend_dev * self.vb + c.rim_dev * self.xr)).clamp(1.0, self.f_max);
+        //    Classic : commande en octaves, f = tone·2^(bend·enveloppe)
+        let ratio = if c.classic {
+            (c.bend_dev * self.vb + c.rim_dev * self.xr).exp2()
+        } else {
+            1.0 + c.bend_dev * self.vb + c.rim_dev * self.xr
+        };
+        let f = (c.tone * ratio).clamp(1.0, self.f_max);
         self.phase += f * dt;
         self.phase -= self.phase.floor();
         let mut tri = 4.0 * (self.phase - 0.5).abs() - 1.0;
@@ -607,7 +768,10 @@ impl Voice {
         let tone = if c.use_rc { self.rc * 1.6 } else { tri };
 
         // 3. Bruit blanc → VCF 4 pôles (échelle TPT sans retard, contre-réaction saturée)
-        let fc = (c.cutoff * (c.sweep_oct * self.vf).exp2()).min(self.fc_max);
+        //    Schematic : balayage par l'enveloppe de decay ; Classic : par l'enveloppe
+        //    de bend, plus l'ouverture fixe selon la frappe.
+        let sweep = if c.classic { c.sweep_oct * self.vb + c.vel_oct } else { c.sweep_oct * self.vf };
+        let fc = (c.cutoff * sweep.exp2()).min(self.fc_max);
         let g = (PI * fc * dt).tan();
         let gg = g / (1.0 + g);
         let g4 = gg * gg * gg * gg;
@@ -740,6 +904,18 @@ mod tests {
         20.0 * x.max(1.0e-12).log10()
     }
 
+    /// Les douze préréglages : six par modèle.
+    fn all_presets() -> Vec<(String, Params)> {
+        [Model::Schematic, Model::Classic]
+            .into_iter()
+            .flat_map(|m| {
+                Params::presets(m)
+                    .into_iter()
+                    .map(move |(n, p)| (format!("{n} {m:?}"), p))
+            })
+            .collect()
+    }
+
     #[test]
     fn silence_tant_que_rien_n_est_declenche() {
         let mut v = Voice::new(48_000.0);
@@ -752,7 +928,7 @@ mod tests {
 
     #[test]
     fn chaque_preset_sonne_puis_se_tait() {
-        for (name, p) in Params::PRESETS {
+        for (name, p) in all_presets() {
             for sr in [44_100.0, 48_000.0, 96_000.0] {
                 let out = render(&p, 1.0, sr);
                 assert!(out.iter().all(|s| s.is_finite()), "{name} @ {sr}");
@@ -914,7 +1090,7 @@ mod tests {
         // Frappes toutes les 30 ms sur une seule voix : la crête et le plus
         // grand saut entre échantillons voisins restent ceux d'une frappe isolée.
         let sr = 48_000.0;
-        for (name, p) in Params::PRESETS {
+        for (name, p) in all_presets() {
             let mut v = Voice::new(sr);
             let solo = v.render_to_vec(&p, 1.0);
             v.reset();
@@ -1046,5 +1222,100 @@ mod tests {
         check_parity("snare 44.1k", include_bytes!("../../tests/fixtures/sdsv/snare_v040_44k.f32"), &Params::SNARE, 0.4, 44_100.0, 4);
         check_parity("tom1 48k", include_bytes!("../../tests/fixtures/sdsv/tom1_v085_48k.f32"), &Params::TOM1, 0.85, 48_000.0, 3);
         check_parity("tom1 96k", include_bytes!("../../tests/fixtures/sdsv/tom1_v085_96k.f32"), &Params::TOM1, 0.85, 96_000.0, 3);
+        // sdsv-voice 0.3: the Classic model.
+        check_parity("classic bass 48k", include_bytes!("../../tests/fixtures/sdsv/classic_bass_v100_48k.f32"), &Params::CLASSIC_BASS, 1.0, 48_000.0, 5);
+        check_parity("classic tom1 48k", include_bytes!("../../tests/fixtures/sdsv/classic_tom1_v085_48k.f32"), &Params::CLASSIC_TOM1, 0.85, 48_000.0, 6);
+        check_parity("classic snare 44.1k", include_bytes!("../../tests/fixtures/sdsv/classic_snare_v100_44k.f32"), &Params::CLASSIC_SNARE, 1.0, 44_100.0, 7);
+    }
+
+    #[test]
+    fn en_modele_classique_le_bend_est_en_octaves_et_retombe_sur_le_ton() {
+        // f(t) = tone·2^(bend·e(t)), e(t) = max(0, 1,12·exp(-t/tau) - 0,12).
+        // Bend d'une octave, tau = 0,5 s : autour de t = tau, e = 0,292 et f = 281,6 Hz.
+        let p = Params {
+            model: Model::Classic,
+            bal: 0.0,
+            click_level: 0.0,
+            bend: 1.0,
+            bend_time: 1.0,
+            bend_vel: false,
+            decay: 0.5,
+            ..Params::CLASSIC_TOM1
+        };
+        let out = render(&p, 1.0, 48_000.0);
+        let hz = crossings_hz(&out, 48_000.0, 0.45, 0.55);
+        assert!((hz - 281.6).abs() < 12.0, "{hz} Hz autour de tau");
+        // L'enveloppe à seuil s'annule à 2,23 tau : la hauteur est alors le ton.
+        let p = Params {
+            bend_time: 0.3,
+            decay: 0.9,
+            ..p
+        };
+        let out = render(&p, 1.0, 48_000.0);
+        let late = crossings_hz(&out, 48_000.0, 0.8, 1.8);
+        assert!((late - p.tone).abs() < 2.0, "{late} Hz en fin de son");
+    }
+
+    #[test]
+    fn les_deux_modeles_different_et_vel_bright_ne_joue_qu_en_classique() {
+        let sr = 48_000.0;
+        let base = Params::TOM1;
+        let a = render(&base, 1.0, sr);
+        let b = render(
+            &Params {
+                vel_bright: 3.0,
+                ..base
+            },
+            1.0,
+            sr,
+        );
+        assert_eq!(a, b, "vel_bright doit être ignoré en modèle Schematic");
+
+        let classic = Params {
+            model: Model::Classic,
+            ..base
+        };
+        let c = render(&classic, 1.0, sr);
+        let d = render(
+            &Params {
+                vel_bright: 3.0,
+                ..classic
+            },
+            1.0,
+            sr,
+        );
+        assert_ne!(a, c, "les deux modèles doivent donner un signal différent");
+        assert_ne!(c, d, "vel_bright doit agir en modèle Classic");
+        assert_eq!(Params::default().model, Model::Schematic);
+    }
+
+    #[test]
+    fn changer_de_modele_entre_deux_frappes_ne_fait_pas_sauter_le_gain() {
+        // Ton seul : on redéclenche une voix qui sonne encore, dans l'autre modèle.
+        let sr = 48_000.0;
+        let strip = |p: Params| Params {
+            bal: 0.0,
+            click: 0.0,
+            click_level: 0.0,
+            ..p
+        };
+        let (a_p, b_p) = (strip(Params::TOM2), strip(Params::CLASSIC_TOM2));
+        for (first, second) in [(a_p, b_p), (b_p, a_p)] {
+            let solo = step(&render(&first, 1.0, sr)).max(step(&render(&second, 1.0, sr)));
+            let mut v = Voice::new(sr);
+            v.trigger(&first, 1.0);
+            let mut a = vec![0.0f32; 7_200];
+            v.process_add(&mut a);
+            v.trigger(&second, 1.0);
+            let mut b = vec![0.0f32; 4_800];
+            v.process_add(&mut b);
+            let joined: Vec<f32> = a[a.len() - 2..].iter().chain(b.iter()).copied().collect();
+            assert!(joined.iter().all(|s| s.is_finite()));
+            assert!(
+                step(&joined) < 1.5 * solo + 0.01,
+                "saut {} contre {solo}",
+                step(&joined)
+            );
+        }
     }
 }

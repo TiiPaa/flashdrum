@@ -84,7 +84,9 @@ pub const SDREX_ALGOS: &[AlgoDef] = &[AlgoDef { name: "Standard" }];
 
 /// [334] CROWN has no alternative algorithms.
 pub const CROWN_ALGOS: &[AlgoDef] = &[AlgoDef { name: "Standard" }];
-pub const SDSV_ALGOS: &[AlgoDef] = &[AlgoDef { name: "Standard" }];
+/// [358] sdsv-voice 0.3 models: Schematic = laws read off the service-manual
+/// schematic (the original sound), Classic = the first model's laws.
+pub const SDSV_ALGOS: &[AlgoDef] = &[AlgoDef { name: "Schematic" }, AlgoDef { name: "Classic" }];
 
 // ── AC606 voices (ported analogcode engines) ────────────────────────────────
 

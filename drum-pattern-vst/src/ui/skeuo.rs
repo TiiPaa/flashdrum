@@ -65,11 +65,14 @@ fn keycap_body(p: &egui::Painter, rect: egui::Rect, state: KeycapState, shadow: 
             rgb(26, 84, 128),
             rgb(13, 44, 68),
         ),
+        // [357] The "active" key (Help on, GENERATE, Shift, armed Sure?, Learn) is
+        // neutral silver: every instrument family now has its own banner colour,
+        // so no hue is left for the buttons. The variant keeps its old name.
         KeycapState::PressedAmber => (
-            rgb(201, 122, 30),
-            rgb(168, 100, 24),
-            rgb(138, 78, 12),
-            rgb(70, 40, 8),
+            rgb(226, 228, 234),
+            rgb(196, 198, 206),
+            rgb(168, 170, 178),
+            rgb(70, 70, 78),
         ),
     };
     if shadow {

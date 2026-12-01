@@ -1,7 +1,8 @@
 //! [356] SDS-V: the Simmons SDS-V tom module as a Flash Drum voice.
 //!
-//! The DSP is `sdsv_voice` (the `sdsv-voice` 0.2 crate: triangle VCO with a
-//! linear bend, filtered noise, RC envelopes, click). This wrapper adds what
+//! The DSP is `sdsv_voice` (the `sdsv-voice` 0.3 crate: triangle VCO, filtered
+//! noise, RC envelopes, click; two models, Schematic and Classic, chosen by the
+//! lane's algorithm). This wrapper adds what
 //! the plugin contract asks for:
 //! * [179] every hit starts from a fresh state, with `RetrigDeclick` absorbing
 //!   the discontinuity (the crate's own warm retrigger is not used);
@@ -11,7 +12,7 @@
 //! * continuous controls (tone, bend, filter, balance, click, decay) follow the
 //!   sliders while a hit plays, with no envelope recreated in `set_settings`.
 use super::dsp;
-use super::sdsv_voice::{self, Params};
+use super::sdsv_voice::{self, Model, Params};
 use super::{Voice, VoiceSettings};
 
 pub struct SdsvVoice {
@@ -27,6 +28,9 @@ pub struct SdsvVoice {
 fn params_from(s: &VoiceSettings) -> Params {
     let sp = &s.special;
     Params {
+        // The lane's algorithm is the engine model ([358], sdsv-voice 0.3).
+        model: if s.algo == 1 { Model::Classic } else { Model::Schematic },
+        vel_bright: sp[12],
         tone: s.frequency,
         bend: sp[0],
         bend_time: sp[1],
@@ -120,13 +124,18 @@ impl Voice for SdsvVoice {
             }
             resolved.special[p.special_index] = v.clamp(p.min, p.max);
         }
-        resolved.algo = 0;
+        resolved.algo = s.algo.min(1);
         self.settings = resolved;
         self.params = params_from(&resolved);
         self.engine.update_params(&self.params);
     }
 
-    fn set_algo(&mut self, _algo: u8) {}
+    fn set_algo(&mut self, algo: u8) {
+        // Read at the next hit, like every other control; a hit that is playing
+        // keeps its model (the laws differ in how the envelopes are shaped).
+        self.settings.algo = algo.min(1);
+        self.params = params_from(&self.settings);
+    }
 
     fn set_special_param(&mut self, index: usize, value: f32) {
         if let Some(v) = self.settings.special.get_mut(index) {
@@ -210,7 +219,7 @@ mod tests {
         assert!(out.iter().all(|x| x.is_finite()));
     }
 
-    /// [356] The six starter presets match the registry: kind, number of
+    /// [356] The twelve starter presets match the registry: kind, number of
     /// specials, every value inside its range, and each one makes sound.
     #[test]
     fn starter_presets_match_the_registry_and_sound() {
@@ -222,6 +231,12 @@ mod tests {
             include_str!("../../assets/presets/default-user/instruments/hexa-tom-2.fdinst.json"),
             include_str!("../../assets/presets/default-user/instruments/hexa-tom-3.fdinst.json"),
             include_str!("../../assets/presets/default-user/instruments/hexa-sub.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-classic-bass.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-classic-snare.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-classic-tom-1.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-classic-tom-2.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-classic-tom-3.fdinst.json"),
+            include_str!("../../assets/presets/default-user/instruments/hexa-classic-sub.fdinst.json"),
         ];
         let def = &INSTRUMENTS[crate::synthesis::DrumVoice::Sdsv as usize];
         for text in files {
@@ -232,12 +247,14 @@ mod tests {
                 name: String,
                 kind: usize,
                 standards: [f32; 13],
+                algo: u8,
                 specials: Vec<f32>,
             }
             let preset: Preset = serde_json::from_str(text).unwrap();
             assert_eq!(preset.kind, crate::track::TrackInstrumentKind::Sdsv.index());
             assert_eq!(preset.specials.len(), def.special_params.len(), "{}", preset.name);
             let mut vs = VoiceSettings::sdsv();
+            vs.algo = preset.algo;
             for p in def.standard_params {
                 let v = preset.standards[p.field as usize];
                 if let ParamWidget::Slider { min, max, .. } = p.widget {
@@ -270,9 +287,11 @@ mod tests {
         };
         let reference = render_settings(base);
         for p in def.special_params {
+            // Velocity Brightness is read by the Classic model only.
             let mut low = base;
+            low.algo = u8::from(p.name == "sdsv_vel_bright");
             low.special[p.special_index] = p.min;
-            let mut high = base;
+            let mut high = low;
             high.special[p.special_index] = p.max;
             let a = render_settings(low);
             let b = render_settings(high);
@@ -291,6 +310,24 @@ mod tests {
             let diff: f32 = reference.iter().zip(&other).map(|(x, y)| (x - y).abs()).sum();
             assert!(diff > 0.001, "{field:?} does nothing");
         }
+    }
+
+    #[test]
+    fn the_algorithm_selects_the_engine_model() {
+        let mut v = SdsvVoice::new(48_000.0);
+        let schematic = render(&mut v, 0.9, 24_000);
+        let mut s = VoiceSettings::sdsv();
+        s.algo = 1;
+        let mut w = SdsvVoice::new(48_000.0);
+        w.set_settings(s);
+        let classic = render(&mut w, 0.9, 24_000);
+        let diff: f32 = schematic.iter().zip(&classic).map(|(a, b)| (a - b).abs()).sum();
+        assert!(diff > 1.0, "algorithms sound the same ({diff})");
+        // `set_algo` (the p-lock / lane switch) lands on the next hit.
+        let mut x = SdsvVoice::new(48_000.0);
+        x.set_algo(1);
+        let via_set_algo = render(&mut x, 0.9, 24_000);
+        assert_eq!(classic, via_set_algo);
     }
 
     #[test]
@@ -322,7 +359,8 @@ mod tests {
         assert_eq!(def.index, 41);
         assert_eq!(def.midi_note, 71);
         assert_eq!(def.full_name, "HEXA DRUM");
-        assert_eq!(def.special_params.len(), 11);
+        assert_eq!(def.special_params.len(), 12);
+        assert_eq!(def.algo_count, 2);
         assert_eq!(kind.category(), crate::track::InstrumentCategory::Perc);
     }
 }

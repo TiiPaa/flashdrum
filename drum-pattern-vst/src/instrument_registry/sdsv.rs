@@ -55,14 +55,15 @@ const fn pg(
     def
 }
 
-/// `special[]` indices (4 stays reserved by the p-lock layout).
+/// `special[]` indices (4 stays reserved by the p-lock layout). 12 = Velocity
+/// Brightness, read only by the Classic algorithm ([358]).
 pub(super) const SDSV: InstrumentDef = InstrumentDef {
     index: 41,
     name: "Sdsv",
     label: "HX",
     full_name: "HEXA DRUM",
     midi_note: 71,
-    algo_count: 1,
+    algo_count: 2,
     standard_params: SDSV_STD,
     special_params: &[
         // ---- Oscillator ----
@@ -79,6 +80,8 @@ pub(super) const SDSV: InstrumentDef = InstrumentDef {
         pg("sdsv_click", "Click / Drum", 0.3, 0.0, 1.0, 7, ParamFamily::Osc, None, "Click"),
         pg("sdsv_click_time", "Click Time", 100.0, 10.0, 750.0, 8, ParamFamily::Osc, Some(" ms"), "Click"),
         pg("sdsv_click_level", "Click Level", 1.0, 0.0, 2.0, 9, ParamFamily::Osc, None, "Click"),
+        // Classic model only ([358]).
+        p("sdsv_vel_bright", "Velocity Brightness", 0.0, 0.0, 4.0, 12, ParamFamily::Filter, Some(" oct")),
     ],
     // [freq, decay, vol, filter_freq, attack, release, decay_curve, release_curve,
     //  hold, filter_env_amount, filter_env_decay, analog, stereo]

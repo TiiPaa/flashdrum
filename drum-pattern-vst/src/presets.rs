@@ -581,9 +581,9 @@ const DEFAULT_USER_PRESETS: &[(&str, &str, &[u8])] =
 /// new starter presets ship: every install then gets the missing ones once
 /// (v2, 2026-10-26: Apollo, Battlestar, LastWinterV2, Wire; a starter preset the
 /// user had deleted comes back that one time, a file already there never moves).
-/// v4 (2026-12-01): the six Hexa Drum presets [356]; v5 the same, renamed from SDS-V
+/// v4 (2026-12-01): the six Hexa Drum presets [356]; v5 the same, renamed from SDS-V; v6 adds the six Classic ones [358]
 /// before any release.
-const DEFAULT_USER_PRESETS_MARKER: &str = ".default-presets-v5";
+const DEFAULT_USER_PRESETS_MARKER: &str = ".default-presets-v6";
 
 /// Copy the starter presets into `Documents/Flash Drum/presets/` the first
 /// time the editor opens. UI thread only (file I/O).
@@ -1022,11 +1022,11 @@ mod tests {
             std::thread::current().id()
         ));
         std::fs::remove_dir_all(&root).ok();
-        assert_eq!(seed_default_user_presets_into(&root).unwrap(), 44);
+        assert_eq!(seed_default_user_presets_into(&root).unwrap(), 50);
         assert!(root.join(DEFAULT_USER_PRESETS_MARKER).is_file());
         assert_eq!(
             list_dir(&root.join("instruments"), PresetKind::Instrument).len(),
-            23
+            29
         );
         assert_eq!(
             list_dir(&root.join("patterns"), PresetKind::Pattern).len(),

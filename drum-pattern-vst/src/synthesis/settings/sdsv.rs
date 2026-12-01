@@ -16,6 +16,7 @@ pub struct SdsvSettings {
     pub click_level: f32,
     pub rim: f32,
     pub wave: f32,
+    pub vel_bright: f32,
 }
 
 impl From<VoiceSettings> for SdsvSettings {
@@ -33,6 +34,7 @@ impl From<VoiceSettings> for SdsvSettings {
             click_level: v.special[9],
             rim: v.special[10],
             wave: v.special[11],
+            vel_bright: v.special[12],
         }
     }
 }
@@ -51,6 +53,7 @@ impl From<SdsvSettings> for VoiceSettings {
         v.special[9] = s.click_level;
         v.special[10] = s.rim;
         v.special[11] = s.wave;
+        v.special[12] = s.vel_bright;
         v
     }
 }

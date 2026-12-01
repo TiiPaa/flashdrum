@@ -5950,6 +5950,7 @@ mod tests {
                 ("sdsv_bend_time", " x"),
                 ("sdsv_rim", " oct"),
                 ("sdsv_click_time", " ms"),
+                ("sdsv_vel_bright", " oct"),
             ]
         );
 
