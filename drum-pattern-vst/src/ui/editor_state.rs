@@ -251,6 +251,10 @@ pub struct EditorUIState {
     /// [359] Mutate's Amount, 0..=100 %; `None` = the default (20 %). Session only.
     #[serde(skip)]
     pub mutate_amount_pct: Option<f32>,
+    /// The Presets window of the Lane Editor's action row (name being typed,
+    /// rename / delete in progress, last error). Not persisted.
+    #[serde(skip)]
+    pub lane_presets: crate::ui::lane_presets::LanePresetsUi,
     /// Which of a fused group's three stores the panel edits ([184] ph. 3-4).
     #[serde(skip)]
     pub fusion_tab: FusionTab,

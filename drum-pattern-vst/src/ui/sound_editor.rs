@@ -2869,6 +2869,58 @@ const MUTATE_ARROW_W: f32 = 20.0;
 const MUTATE_SEPARATOR_W: f32 = 2.0;
 const MUTATE_GROUP_GAPS: f32 = 3.0 + 8.0 + 8.0;
 
+/// Separator between the action row's button groups: a dark groove with a
+/// light edge, same tones as the plates. `MUTATE_SEPARATOR_W` wide.
+fn draw_group_separator(ui: &mut egui::Ui) {
+    let (sep, _) = ui.allocate_exact_size(Vec2::new(MUTATE_SEPARATOR_W, 26.0), egui::Sense::hover());
+    let x = sep.left();
+    let (y0, y1) = (sep.center().y - 9.0, sep.center().y + 9.0);
+    ui.painter().line_segment(
+        [egui::pos2(x + 0.5, y0), egui::pos2(x + 0.5, y1)],
+        egui::Stroke::new(1.0, crate::ui::skeuo::groove_border()),
+    );
+    ui.painter().line_segment(
+        [egui::pos2(x + 1.5, y0), egui::pos2(x + 1.5, y1)],
+        egui::Stroke::new(1.0, Color32::from_white_alpha(28)),
+    );
+}
+
+/// Width bookkeeping of the Presets group (RTL: the button, then its own
+/// separator, then Default): the gaps Presets–separator and separator–Default,
+/// plus the separator itself. The gap before the button is the one the Mutate
+/// group already counted.
+const PRESETS_GROUP_GAPS: f32 = 8.0 + 8.0;
+
+/// The lane's Presets button: opens the window listing the presets of this
+/// instrument, with load, rename, delete and save (see `lane_presets`).
+/// Sits between Default and Mutate, with a separator on each side.
+fn draw_presets_group(ui: &mut egui::Ui, cx: &PanelCtx, state: &mut EditorUIState, presets_w: f32) {
+    let PanelCtx { setter, params, sound_settings, slot, .. } = *cx;
+    let button = crate::ui::controls::keycap_button(
+        ui,
+        "Presets",
+        presets_w,
+        crate::ui::widgets::KeycapState::Rest,
+        true,
+        f_sans_med(9.5),
+    )
+    .on_hover_text("Load, save, rename or delete the saved presets of this instrument (its sound and its effects).");
+    let popup_id = ui.make_persistent_id(("presets_popup", slot));
+    if button.clicked() {
+        ui.memory_mut(|m| m.toggle_popup(popup_id));
+    }
+    draw_group_separator(ui);
+    egui::popup::popup_below_widget(
+        ui,
+        popup_id,
+        &button,
+        egui::PopupCloseBehavior::CloseOnClickOutside,
+        |ui| {
+            crate::ui::lane_presets::draw(ui, setter, params, sound_settings, state, slot);
+        },
+    );
+}
+
 /// [359] Arrow, Mutate, then the separator that sets the group apart from
 /// Store / Restore / Default. Emitted first because the row is right-to-left.
 fn draw_mutate_group(ui: &mut egui::Ui, cx: &PanelCtx, state: &mut EditorUIState, mutate_w: f32) {
@@ -2928,18 +2980,7 @@ fn draw_mutate_group(ui: &mut egui::Ui, cx: &PanelCtx, state: &mut EditorUIState
         state.mutate_undo[slot] = Some((voice_idx, before));
     }
 
-    // Separator: a dark groove with a light edge, same tones as the plates.
-    let (sep, _) = ui.allocate_exact_size(Vec2::new(MUTATE_SEPARATOR_W, 26.0), egui::Sense::hover());
-    let x = sep.left();
-    let (y0, y1) = (sep.center().y - 9.0, sep.center().y + 9.0);
-    ui.painter().line_segment(
-        [egui::pos2(x + 0.5, y0), egui::pos2(x + 0.5, y1)],
-        egui::Stroke::new(1.0, crate::ui::skeuo::groove_border()),
-    );
-    ui.painter().line_segment(
-        [egui::pos2(x + 1.5, y0), egui::pos2(x + 1.5, y1)],
-        egui::Stroke::new(1.0, Color32::from_white_alpha(28)),
-    );
+    draw_group_separator(ui);
 
     egui::popup::popup_below_widget(
         ui,
@@ -3022,8 +3063,16 @@ fn draw_action_strip(
         let mutate_shown = state.sound_editor_tab == SoundEditorTab::Sound
             && matches!(resolved.scope, crate::ui::editor_state::EditScope::LaneGlobal);
         let mutate_w = crate::ui::controls::keycap_button_width(ui, "Mutate", 52.0, f_sans_med(9.5));
+        let presets_w = crate::ui::controls::keycap_button_width(ui, "Presets", 54.0, f_sans_med(9.5));
         let actions_w = if mutate_shown {
-            actions_w + MUTATE_GROUP_GAPS + MUTATE_SEPARATOR_W + MUTATE_ARROW_W + mutate_w
+            actions_w
+                + MUTATE_GROUP_GAPS
+                + MUTATE_SEPARATOR_W
+                + MUTATE_ARROW_W
+                + mutate_w
+                + PRESETS_GROUP_GAPS
+                + MUTATE_SEPARATOR_W
+                + presets_w
         } else {
             actions_w
         };
@@ -3066,6 +3115,7 @@ fn draw_action_strip(
             // "Sure?" disarms after 3 s or on a click anywhere else [200b].
             if mutate_shown {
                 draw_mutate_group(ui, cx, state, mutate_w);
+                draw_presets_group(ui, cx, state, presets_w);
             }
             const CONFIRM_TIMEOUT_S: f64 = 3.0;
             let now = ui.input(|i| i.time);

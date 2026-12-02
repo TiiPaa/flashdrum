@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Long Sub",
+  "kind": 29,
+  "standards": [
+    34.0,
+    1.05,
+    1.0038666,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    30.0,
+    95.0,
+    34.0,
+    20.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

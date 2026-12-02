@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "name": "Raw Sample",
+  "kind": 11,
+  "standards": [
+    0.0,
+    0.5,
+    0.98801476,
+    20000.0,
+    0.002,
+    0.0,
+    4.0,
+    3.0,
+    0.0,
+    0.0,
+    0.15,
+    1.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    0.0,
+    3.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

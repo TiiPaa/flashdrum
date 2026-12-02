@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "Tom Pew",
+  "kind": 10,
+  "standards": [
+    400.0,
+    0.35,
+    0.6486742,
+    6000.0,
+    0.0005,
+    0.0,
+    5.0,
+    3.0,
+    0.0,
+    0.7,
+    0.03,
+    0.5,
+    1.0
+  ],
+  "algo": 0,
+  "specials": [
+    -0.5,
+    40.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "name": "Soft Ride",
+  "kind": 35,
+  "standards": [
+    400.0,
+    2.5,
+    1.1629945,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    10.0,
+    40.0,
+    12.0,
+    42.0,
+    68.0,
+    34.0,
+    0.45,
+    46.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "Deep Spin",
+  "kind": 36,
+  "standards": [
+    70.0,
+    2.2,
+    1.0541655,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    46.0,
+    70.0,
+    0.5,
+    24.0,
+    58.0,
+    72.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

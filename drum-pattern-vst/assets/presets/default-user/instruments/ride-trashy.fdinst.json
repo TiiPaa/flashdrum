@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "Trashy",
+  "kind": 6,
+  "standards": [
+    6500.0,
+    1.4,
+    0.3197351,
+    10000.0,
+    0.002,
+    1.5,
+    3.5,
+    3.0,
+    0.0,
+    0.0,
+    0.05,
+    0.5,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    3.0,
+    0.35,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

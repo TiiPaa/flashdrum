@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "Big Room",
+  "kind": 1,
+  "standards": [
+    170.0,
+    1.1,
+    0.49582338,
+    200.0,
+    0.0003,
+    0.2,
+    0.5,
+    3.0,
+    0.05,
+    1.0,
+    0.03,
+    0.5,
+    1.0
+  ],
+  "algo": 0,
+  "specials": [
+    0.55,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

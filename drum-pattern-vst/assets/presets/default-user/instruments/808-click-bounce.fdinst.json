@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "Click Bounce",
+  "kind": 9,
+  "standards": [
+    48.0,
+    0.5,
+    0.8210021,
+    3000.0,
+    0.0015,
+    0.0,
+    3.0,
+    3.0,
+    0.0,
+    0.0,
+    0.05,
+    0.5,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    0.0,
+    1.2,
+    1.2,
+    5500.0,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

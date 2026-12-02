@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Sharp Hit",
+  "kind": 29,
+  "standards": [
+    70.0,
+    0.15,
+    0.99879926,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    160.0,
+    5.0,
+    90.0,
+    28.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

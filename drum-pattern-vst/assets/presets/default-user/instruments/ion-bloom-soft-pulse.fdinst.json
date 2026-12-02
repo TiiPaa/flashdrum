@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Soft Pulse",
+  "kind": 29,
+  "standards": [
+    60.0,
+    0.5,
+    1.039599,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    40.0,
+    55.0,
+    10.0,
+    10.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

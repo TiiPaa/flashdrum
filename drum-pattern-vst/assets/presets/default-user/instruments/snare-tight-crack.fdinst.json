@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "Tight Crack",
+  "kind": 1,
+  "standards": [
+    220.0,
+    0.18,
+    0.97176564,
+    200.0,
+    0.0003,
+    0.2,
+    1.4,
+    3.0,
+    0.0,
+    1.0,
+    0.03,
+    0.5,
+    1.0
+  ],
+  "algo": 0,
+  "specials": [
+    0.6,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

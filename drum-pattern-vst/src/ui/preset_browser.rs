@@ -89,7 +89,7 @@ pub fn draw_preset_browser_if_any(
                 // Tabs
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    for kind in PresetKind::ALL {
+                    for kind in PresetKind::BROWSER {
                         let active = browser.kind == kind;
                         let kc = if active {
                             KeycapState::PressedBlue
@@ -523,22 +523,7 @@ fn save_current(
     let result = match kind {
         PresetKind::Instrument => {
             let slot = state.selected_instrument.min(crate::track::MAX_TRACKS - 1);
-            let Some(slot_kind) = params.track_layout.state.kind_for_slot(slot) else {
-                return Err("no instrument on the selected lane".to_string());
-            };
-            let algo = params.algos()[slot].value();
-            let mut preset = presets::capture_instrument(
-                name,
-                slot_kind,
-                &sound_settings.instruments[slot],
-                algo,
-                presets::user_texture_path(slot_kind, slot, &params.user_textures),
-            );
-            preset.instrument_image = params
-                .instrument_images
-                .path(slot)
-                .map(|p| p.to_string_lossy().into_owned());
-            presets::save_instrument(&preset)
+            save_instrument_preset(params, sound_settings, slot, name)
         }
         PresetKind::Pattern => {
             let layout =
@@ -577,6 +562,33 @@ fn save_current(
         state.track_preset_cache_key = None;
     }
     result.map(|_| ())
+}
+
+/// Save a lane's instrument preset (its sound and its six effects) under
+/// `name`. Used by the Lane Editor's Presets window.
+pub fn save_instrument_preset(
+    params: &DrumFlashParams,
+    sound_settings: &SoundSettingsState,
+    slot: usize,
+    name: String,
+) -> Result<std::path::PathBuf, String> {
+    let Some(slot_kind) = params.track_layout.state.kind_for_slot(slot) else {
+        return Err("no instrument on this lane".to_string());
+    };
+    let algo = params.algos()[slot].value();
+    let mut preset = presets::capture_instrument(
+        name,
+        slot_kind,
+        &sound_settings.instruments[slot],
+        algo,
+        presets::user_texture_path(slot_kind, slot, &params.user_textures),
+    );
+    preset.instrument_image = params
+        .instrument_images
+        .path(slot)
+        .map(|p| p.to_string_lossy().into_owned());
+    preset.inserts = Some(params.track_layout.state.inserts(slot));
+    presets::save_instrument(&preset)
 }
 
 /// Load a user preset file of the active kind.
@@ -702,8 +714,24 @@ pub fn apply_instrument_preset_to_slot(
             preset.user_texture.as_deref(),
             preset.instrument_image.as_deref(),
         );
+        write_slot_inserts(params, slot, preset.inserts);
     }
     sound_settings.bump_version();
+}
+
+/// Put a preset's inserts on a lane. `None` (a preset saved before the inserts
+/// were captured) leaves the lane's inserts as they are.
+fn write_slot_inserts(
+    params: &DrumFlashParams,
+    slot: usize,
+    inserts: Option<crate::synthesis::inserts::InsertSettings>,
+) {
+    let Some(inserts) = inserts else {
+        return;
+    };
+    let mut layout = PersistentField::<TrackLayoutState>::map(&params.track_layout, |s| s.clone());
+    layout.slots[slot].inserts = inserts.sanitized();
+    PersistentField::<TrackLayoutState>::set(&params.track_layout, layout);
 }
 
 /// Write one lane's captured sound (13 standards + algo + specials) into its
@@ -887,6 +915,7 @@ fn apply_pattern(
             snd.user_texture.as_deref(),
             snd.instrument_image.as_deref(),
         );
+        write_slot_inserts(params, slot, snd.inserts);
     }
     if !preset.sounds.is_empty() {
         sound_settings.bump_version();
@@ -922,6 +951,7 @@ fn export_factory(
                 .instrument_images
                 .path(slot)
                 .map(|p| p.to_string_lossy().into_owned());
+            preset.inserts = Some(params.track_layout.state.inserts(slot));
             serde_json::to_string_pretty(&preset)
         }
         PresetKind::Pattern => {

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "name": "Sine Sub",
+  "kind": 37,
+  "standards": [
+    38.0,
+    1.6,
+    0.8421256,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    12.0,
+    1120.0,
+    2.0,
+    0.0,
+    34.0,
+    100.0,
+    0.0,
+    18.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

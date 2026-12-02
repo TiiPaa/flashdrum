@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "Tight",
+  "kind": 30,
+  "standards": [
+    220.0,
+    0.15,
+    1.0453194,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    80.0,
+    45.0,
+    52.0,
+    70.0,
+    75.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

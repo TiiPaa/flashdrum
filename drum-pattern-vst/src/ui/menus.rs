@@ -258,15 +258,31 @@ pub fn instrument_category_menu(
                     } else {
                         kind.default_name().to_string()
                     };
-                    if context_menu_row_plain(
+                    let row = context_menu_row_plain(
                         ui,
                         &label,
                         if is_current { BLUE() } else { INK() },
                         !is_current,
-                    )
-                    .clicked()
-                        && !is_current
-                    {
+                    );
+                    // The description opens to the RIGHT of the row: below it
+                    // would cover the instruments still to be picked.
+                    if row.hovered() {
+                        egui::Area::new(egui::Id::new(("instrument_blurb", kind.index())))
+                            .order(egui::Order::Tooltip)
+                            .fixed_pos(egui::pos2(row.rect.right() + 6.0, row.rect.top()))
+                            .interactable(false)
+                            .show(ui.ctx(), |ui| {
+                                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                                    ui.set_max_width(240.0);
+                                    ui.label(
+                                        RichText::new(kind.blurb())
+                                            .font(f_sans_med(10.5))
+                                            .color(INK()),
+                                    );
+                                });
+                            });
+                    }
+                    if row.clicked() && !is_current {
                         picked = Some(kind);
                         // Custom rows don't trigger egui's auto-close — do it here
                         // so every caller gets the same behaviour.

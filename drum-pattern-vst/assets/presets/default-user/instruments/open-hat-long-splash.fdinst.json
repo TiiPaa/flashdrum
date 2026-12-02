@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "name": "Long Splash",
+  "kind": 3,
+  "standards": [
+    7000.0,
+    1.4,
+    0.23105952,
+    8000.0,
+    0.0003,
+    0.4,
+    5.5,
+    3.0,
+    0.0,
+    0.0,
+    0.05,
+    0.5,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    0.0,
+    2.5,
+    0.2,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

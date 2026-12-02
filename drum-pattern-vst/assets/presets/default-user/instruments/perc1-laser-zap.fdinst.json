@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "Laser Zap",
+  "kind": 10,
+  "standards": [
+    2000.0,
+    0.25,
+    0.59831566,
+    6000.0,
+    0.0005,
+    0.0,
+    5.0,
+    3.0,
+    0.0,
+    0.7,
+    0.03,
+    0.5,
+    1.0
+  ],
+  "algo": 0,
+  "specials": [
+    0.9,
+    160.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

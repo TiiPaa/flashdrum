@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "Tight Tick",
+  "kind": 6,
+  "standards": [
+    9500.0,
+    0.6,
+    0.32752672,
+    10000.0,
+    0.002,
+    1.5,
+    3.5,
+    3.0,
+    0.0,
+    0.0,
+    0.05,
+    0.5,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

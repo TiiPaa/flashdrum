@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Down Beam",
+  "kind": 34,
+  "standards": [
+    60.0,
+    0.8,
+    1.0003289,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    84.0,
+    40.0,
+    18.0,
+    8.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

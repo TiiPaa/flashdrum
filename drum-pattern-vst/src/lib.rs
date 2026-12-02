@@ -24,6 +24,10 @@ mod pattern_bank;
 mod perf_log;
 mod plock;
 mod preset_dumps;
+#[cfg(test)]
+mod preset_factory;
+#[cfg(test)]
+mod preset_recipes;
 mod presets;
 mod sequencer;
 mod sound_settings;

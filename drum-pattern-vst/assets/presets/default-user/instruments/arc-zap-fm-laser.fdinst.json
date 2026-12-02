@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "FM Laser",
+  "kind": 34,
+  "standards": [
+    180.0,
+    0.45,
+    1.0066725,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    48.0,
+    69.0,
+    18.0,
+    70.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

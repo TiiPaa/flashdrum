@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "Club Punch",
+  "kind": 0,
+  "standards": [
+    58.0,
+    0.34,
+    1.0691652,
+    30.0,
+    0.0015,
+    0.5,
+    1.4,
+    3.0,
+    0.0,
+    1.0,
+    0.05,
+    0.5,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    0.65,
+    1.0,
+    1.0,
+    0.15,
+    1.0,
+    1.0,
+    0.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}

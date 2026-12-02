@@ -381,6 +381,49 @@ impl TrackInstrumentKind {
         }
     }
 
+    /// One-line description shown when hovering the kind in the instrument
+    /// picker: half character, half how it is built.
+    pub fn blurb(self) -> &'static str {
+        match self {
+            Self::Kick => "Round, direct punch. A sine that dives in pitch for the thump and the sub.",
+            Self::Snare => "The backbone backbeat. A tonal body cracked by a burst of filtered noise.",
+            Self::HiHat => "Thin, nervous metal. Detuned oscillators filtered into a tight tss.",
+            Self::OpenHiHat => "The same metal, left to breathe. A long hiss that fades slowly.",
+            Self::Tom => "Melodic drum. A sine with a pitch drop, from deep and round to tight and woody.",
+            Self::Clap => "Hands in a room. Several staggered noise bursts for the crowd smack.",
+            Self::Ride => "A shimmering wash with a bright bell ping on top.",
+            Self::Cymbal => "A crash of metallic noise that blooms and slowly decays.",
+            Self::Snare606 => "The TR-606 snare. A bridged-T resonator: dry, nasal, pure 80s.",
+            Self::BassDrum808 => "The legendary boom. A long sub tail that glides down and shakes the walls.",
+            Self::Perc1 => "Studio laser gun. Two FM oscillators and a fast pitch sweep for metallic pew hits.",
+            Self::Buzz => "Buzzing percussion. Oscillator and noise chopped by a fast gate, from soft tremolo to machine-gun.",
+            Self::Sdrex => "A metallic snare in three layers (body, metal, noise), halfway between synth and shell.",
+            Self::Bd6smp | Self::Sd6smp | Self::Ch6smp | Self::Oh6smp => {
+                "The original 606 sound played back from a sample: the authentic grain, frozen as recorded."
+            }
+            Self::Bd6Ac | Self::Sd6Ac | Self::Hh6Ac | Self::Oh6Ac | Self::Cl6Ac | Self::Tm6Ac => {
+                "The 606 rebuilt in code. The machine's character, but every parameter is tweakable."
+            }
+            Self::Rift => "Percussion carved from a texture. A slice of a long sound, filtered and saturated.",
+            Self::OneShot => "Your own sample, played start to finish and shaped by the plugin's envelope and filter.",
+            Self::Reverb => "Effect bus. A reverb send for the lanes you route to it.",
+            Self::Delay => "Effect bus. An echo send for the lanes you route to it.",
+            Self::Rumble => "Effect bus. The hard-techno kick tail: dark, filtered, galloping.",
+            Self::MidiOut => "No sound. Sends a MIDI note to another instrument.",
+            Self::Crown => "An 80s synth snare. A swept tone, noise with a resonant peak, a snappy click and a hard gate.",
+            Self::Sdsv => "One analog voice, many drums. Bend it into a kick, a snare, a tom or a sub, then pick its character: Schematic stays true to the circuit, Classic bites harder when you hit hard.",
+            Self::IonBloom => "An impact that blossoms. A pitch drop, then a bloom building under pressure.",
+            Self::Ferroskin => "A stretched metal skin. Tension and coupling give a steel-membrane body, with optional snare wires.",
+            Self::PrismHat => "A hat that splits into colors. Metal dispersed by density and tint, with an adjustable bite.",
+            Self::OrbitClay => "Struck clay that bounces. A material that rebounds and deforms under gravity.",
+            Self::NeonTom => "A neon tom. A crisp pitch drop with a shaped, snappy attack.",
+            Self::ArcZap => "An electric arc. A fast pitch sweep for lasers and discharges.",
+            Self::TidalAlloy => "A metal that rises and ebbs like a tide. Ride or crash, with a stereo drift.",
+            Self::MobiusSkin => "A skin that twists. Pick a material, twist it, spin it, add a touch of chaos.",
+            Self::AbyssFm => "Deep FM boom. A heavy low end with harmonics that fold and coil.",
+        }
+    }
+
     /// Default GM drum note for this kind.
     pub fn default_midi_note(self) -> u8 {
         match self {

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "Wobbly Pot",
+  "kind": 32,
+  "standards": [
+    150.0,
+    0.61,
+    1.2736939,
+    20000.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.05,
+    0.0,
+    0.0
+  ],
+  "algo": 0,
+  "specials": [
+    38.0,
+    56.0,
+    47.0,
+    80.0,
+    5.0,
+    240.0,
+    55.0
+  ],
+  "user_texture": null,
+  "instrument_image": null,
+  "inserts": null
+}
