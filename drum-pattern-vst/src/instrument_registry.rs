@@ -6,6 +6,10 @@
 //! 3. Adding an entry to `INSTRUMENTS` below
 //!
 //! Everything else (multi-out, plock, UI, MIDI, parameters) is derived automatically.
+// 0.7071 is a stored default Q (a persisted value, not the constant): changing it to
+// the exact FRAC_1_SQRT_2 would move saved sounds, so the lint is allowed here.
+#![allow(clippy::approx_constant)]
+
 
 use crate::synthesis::DrumVoice;
 #[path = "instrument_registry/forge.rs"]

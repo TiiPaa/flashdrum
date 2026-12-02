@@ -131,7 +131,7 @@ Far left: style A only. Far right: style B only. In between: the odds of both st
 pub const GEN_STYLE_B: &str =
     "Style B: the second style, blended in with the Mix A/B slider. Probabilistic type only: hidden with the other types, which follow style A alone.";
 
-/// Short tooltip of B and Mix A/B when greyed, outside help mode.
+// Short tooltip of B and Mix A/B when greyed, outside help mode.
 
 pub const GEN_DENSITY: &str = "Density: how many hits, with every type.\n\
 - Fully left: a skeleton, the hits on the beats and a few more (Probabilistic and Classic drop the style's off-beat hits).\n\

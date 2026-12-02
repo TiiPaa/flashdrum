@@ -1,4 +1,8 @@
 //! Audio synthesis module for drum sounds
+// 0.7071 is a stored default Q (a persisted value, not the constant): changing it to
+// the exact FRAC_1_SQRT_2 would move saved sounds, so the lint is allowed here.
+#![allow(clippy::approx_constant)]
+
 
 mod ac606;
 mod ac_voice;
