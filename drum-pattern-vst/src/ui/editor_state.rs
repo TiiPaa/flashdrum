@@ -243,6 +243,14 @@ pub struct EditorUIState {
     /// editing aid only.
     #[serde(skip)]
     pub sound_scratchpad: [Option<SoundScratch>; crate::track::MAX_TRACKS],
+    /// [359] Mutate's one-step undo, per slot: the instrument it was taken on
+    /// (voice index) and the lane's settings from before the last mutation.
+    /// Independent of the Store / Restore scratchpad. Not persisted.
+    #[serde(skip)]
+    pub mutate_undo: [Option<(usize, crate::sound_settings::SoundSettings)>; crate::track::MAX_TRACKS],
+    /// [359] Mutate's Amount, 0..=100 %; `None` = the default (20 %). Session only.
+    #[serde(skip)]
+    pub mutate_amount_pct: Option<f32>,
     /// Which of a fused group's three stores the panel edits ([184] ph. 3-4).
     #[serde(skip)]
     pub fusion_tab: FusionTab,

@@ -2862,6 +2862,130 @@ fn draw_instrument_identity(ui: &mut egui::Ui, cx: &PanelCtx, state: &mut Editor
         });
 }
 
+/// [359] Width bookkeeping of the Mutate group in the action row (RTL: the
+/// arrow is emitted first, then Mutate, then the separator, then Default).
+/// Gaps: arrow–Mutate 3, Mutate–separator 8, separator–Default 8.
+const MUTATE_ARROW_W: f32 = 20.0;
+const MUTATE_SEPARATOR_W: f32 = 2.0;
+const MUTATE_GROUP_GAPS: f32 = 3.0 + 8.0 + 8.0;
+
+/// [359] Arrow, Mutate, then the separator that sets the group apart from
+/// Store / Restore / Default. Emitted first because the row is right-to-left.
+fn draw_mutate_group(ui: &mut egui::Ui, cx: &PanelCtx, state: &mut EditorUIState, mutate_w: f32) {
+    use crate::ui::mutate::{mutate_sound, MutateRng, DEFAULT_AMOUNT};
+    let PanelCtx { sound_settings, voice_idx, slot, .. } = *cx;
+    let amount_pct = state.mutate_amount_pct.unwrap_or(DEFAULT_AMOUNT * 100.0).clamp(0.0, 100.0);
+
+    // Arrow: opens the Amount / Undo popup. The triangle is painted, a ▾
+    // glyph is missing from the UI fonts.
+    ui.spacing_mut().item_spacing.x = 3.0;
+    let arrow = crate::ui::controls::keycap_button_sized(
+        ui,
+        "",
+        Vec2::new(MUTATE_ARROW_W, 26.0),
+        crate::ui::widgets::KeycapState::Rest,
+        true,
+        f_sans_med(9.5),
+    )
+    .on_hover_text("Mutate settings: Amount and Undo.");
+    {
+        let c = arrow.rect.center();
+        ui.painter().add(egui::Shape::convex_polygon(
+            vec![
+                egui::pos2(c.x - 4.0, c.y - 2.0),
+                egui::pos2(c.x + 4.0, c.y - 2.0),
+                egui::pos2(c.x, c.y + 3.0),
+            ],
+            INK(),
+            egui::Stroke::NONE,
+        ));
+    }
+    // egui applies the spacing in force when a widget is placed AFTER it: the
+    // 3 px belongs to the arrow only, the others keep the row's 8 px.
+    ui.spacing_mut().item_spacing.x = 8.0;
+    let popup_id = ui.make_persistent_id(("mutate_popup", slot));
+    if arrow.clicked() {
+        ui.memory_mut(|m| m.toggle_popup(popup_id));
+    }
+
+    let mutate = crate::ui::controls::keycap_button(
+        ui,
+        "Mutate",
+        mutate_w,
+        crate::ui::widgets::KeycapState::Rest,
+        true,
+        f_sans_med(9.5),
+    )
+    .on_hover_text(
+        "Randomly nudge this lane's Sound settings by the Amount set in the arrow menu. Volume, switches and named choices are left alone. Undo is in the arrow menu.",
+    );
+    if mutate.clicked() {
+        let mut settings = sound_settings.get_settings_for_slot(slot);
+        let before = settings.clone();
+        let seed = ui.input(|i| i.time).to_bits() ^ ((slot as u64) << 56);
+        mutate_sound(&mut settings, voice_idx, amount_pct / 100.0, &mut MutateRng::new(seed));
+        sound_settings.set_settings_for_slot(slot, &settings);
+        state.mutate_undo[slot] = Some((voice_idx, before));
+    }
+
+    // Separator: a dark groove with a light edge, same tones as the plates.
+    let (sep, _) = ui.allocate_exact_size(Vec2::new(MUTATE_SEPARATOR_W, 26.0), egui::Sense::hover());
+    let x = sep.left();
+    let (y0, y1) = (sep.center().y - 9.0, sep.center().y + 9.0);
+    ui.painter().line_segment(
+        [egui::pos2(x + 0.5, y0), egui::pos2(x + 0.5, y1)],
+        egui::Stroke::new(1.0, crate::ui::skeuo::groove_border()),
+    );
+    ui.painter().line_segment(
+        [egui::pos2(x + 1.5, y0), egui::pos2(x + 1.5, y1)],
+        egui::Stroke::new(1.0, Color32::from_white_alpha(28)),
+    );
+
+    egui::popup::popup_below_widget(
+        ui,
+        popup_id,
+        &arrow,
+        egui::PopupCloseBehavior::CloseOnClickOutside,
+        |ui| {
+            ui.set_min_width(230.0);
+            let mut pct = amount_pct;
+            let resp = draw_editor_slider_row(
+                ui,
+                "Amount",
+                &mut pct,
+                0.0,
+                100.0,
+                DEFAULT_AMOUNT * 100.0,
+                false,
+                Some(" %"),
+            );
+            if resp.changed() {
+                state.mutate_amount_pct = Some(pct.clamp(0.0, 100.0));
+            }
+            let can_undo = matches!(&state.mutate_undo[slot], Some((v, _)) if *v == voice_idx);
+            let undo = ui
+                .add_enabled_ui(can_undo, |ui| {
+                    crate::ui::controls::keycap_button(
+                        ui,
+                        "Undo",
+                        52.0,
+                        crate::ui::widgets::KeycapState::Rest,
+                        true,
+                        f_sans_med(9.5),
+                    )
+                })
+                .inner
+                .on_hover_text("Put the lane's settings back as they were before the last Mutate.")
+                .on_disabled_hover_text("Nothing to undo for this lane yet.");
+            if undo.clicked() {
+                if let Some((_, before)) = state.mutate_undo[slot].take() {
+                    sound_settings.set_settings_for_slot(slot, &before);
+                }
+            }
+        },
+    );
+}
+
 /// Every tab: Store / Restore / Default on the left, morph selector on the right.
 fn draw_action_strip(
     ui: &mut egui::Ui,
@@ -2892,6 +3016,17 @@ fn draw_action_strip(
             + crate::ui::controls::keycap_button_width(ui, "Restore", 52.0, f_sans_med(9.5))
             + crate::ui::controls::keycap_button_width(ui, "Store", 46.0, f_sans_med(9.5))
             + 2.0 * 11.0;
+        // [359] Mutate acts on the lane's Sound tab only: on another tab, or
+        // while a cell is edited (the panel then shows a step p-lock), the
+        // whole group is left out and the row simply ends after Default.
+        let mutate_shown = state.sound_editor_tab == SoundEditorTab::Sound
+            && matches!(resolved.scope, crate::ui::editor_state::EditScope::LaneGlobal);
+        let mutate_w = crate::ui::controls::keycap_button_width(ui, "Mutate", 52.0, f_sans_med(9.5));
+        let actions_w = if mutate_shown {
+            actions_w + MUTATE_GROUP_GAPS + MUTATE_SEPARATOR_W + MUTATE_ARROW_W + mutate_w
+        } else {
+            actions_w
+        };
         let (mut actions_ui, mut morph_ui) = crate::ui::lane_editor_layout::action_row(ui, actions_w, ROW_GUTTER_W);
         {
             let ui = &mut morph_ui;
@@ -2929,6 +3064,9 @@ fn draw_action_strip(
             //   factory defaults (no new target created).
             // Accessible in every scope. Two clicks (like Clear All). An armed
             // "Sure?" disarms after 3 s or on a click anywhere else [200b].
+            if mutate_shown {
+                draw_mutate_group(ui, cx, state, mutate_w);
+            }
             const CONFIRM_TIMEOUT_S: f64 = 3.0;
             let now = ui.input(|i| i.time);
             if let Some((_, armed_at)) = state.sound_default_confirm {
