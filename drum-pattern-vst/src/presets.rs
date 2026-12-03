@@ -30,6 +30,7 @@ pub enum PresetKind {
 }
 
 impl PresetKind {
+    #[cfg(test)]
     pub const ALL: [Self; 4] = [Self::Instrument, Self::Pattern, Self::Grid, Self::Song];
 
     /// The tabs of the global Presets window. Instrument presets belong to one
@@ -121,6 +122,10 @@ pub struct PatternSlotSound {
     /// See `InstrumentPreset::inserts`.
     #[serde(default)]
     pub inserts: Option<crate::synthesis::inserts::InsertSettings>,
+    /// [364] The lane's FX1/FX2 send levels, captured with the pattern only.
+    /// Older pattern presets leave the current sends unchanged (`None`).
+    #[serde(default)]
+    pub sends: Option<[f32; crate::track::FX_SLOT_COUNT]>,
 }
 
 /// A full pattern: grid + fusions + sound plocks + seq plocks, plus the lane
@@ -277,6 +282,7 @@ pub fn capture_pattern(
                     .path(i)
                     .map(|p| p.to_string_lossy().into_owned()),
                 inserts: Some(s.inserts),
+                sends: Some(s.fx_send),
             });
         }
     }
@@ -859,7 +865,8 @@ mod tests {
         pattern.set_step_mask(0, 0b101);
         let plock = crate::plock::PlockState::new();
         let seq = crate::plock::SequencerPlockState::new();
-        let layout = crate::track::TrackLayoutState::modular_default_layout();
+        let mut layout = crate::track::TrackLayoutState::modular_default_layout();
+        layout.slots[0].fx_send = [0.25, 0.75];
         let sound = SoundSettingsState::new(&layout);
         let algos = [0i32; MAX_TRACKS];
 
@@ -888,12 +895,19 @@ mod tests {
         assert_eq!(p.sounds.len(), 4);
         assert_eq!(p.sounds[0].slot, 0);
         assert_eq!(p.sounds[0].kind, TrackInstrumentKind::Kick.index());
+        assert_eq!(p.sounds[0].sends, Some([0.25, 0.75]));
 
         let json = serde_json::to_string(&p).unwrap();
         let back: PatternPreset = serde_json::from_str(&json).unwrap();
         assert_eq!(back.step_masks[0], 0b101);
         assert_eq!(back.kit, p.kit);
         assert_eq!(back.sounds, p.sounds);
+
+        // [364] Patterns saved before sends were captured leave them alone.
+        let mut legacy: serde_json::Value = serde_json::from_str(&json).unwrap();
+        legacy["sounds"][0].as_object_mut().unwrap().remove("sends");
+        let legacy: PatternPreset = serde_json::from_value(legacy).unwrap();
+        assert_eq!(legacy.sounds[0].sends, None);
     }
 
     #[test]

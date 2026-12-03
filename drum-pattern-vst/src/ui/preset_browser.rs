@@ -734,6 +734,31 @@ fn write_slot_inserts(
     PersistentField::<TrackLayoutState>::set(&params.track_layout, layout);
 }
 
+/// [364] Restore a pattern's FX1/FX2 sends on one lane. Instrument presets never
+/// call this. `None` (a pattern saved before sends were captured) leaves them alone.
+fn write_slot_sends(
+    params: &DrumFlashParams,
+    slot: usize,
+    sends: Option<[f32; crate::track::FX_SLOT_COUNT]>,
+) {
+    let Some(sends) = sends else {
+        return;
+    };
+    let mut layout = PersistentField::<TrackLayoutState>::map(&params.track_layout, |s| s.clone());
+    for (bus, send) in sends.into_iter().enumerate() {
+        layout.slots[slot].fx_send[bus] = send.clamp(0.0, 1.0);
+    }
+    PersistentField::<TrackLayoutState>::set(&params.track_layout, layout);
+}
+
+fn sends_to_restore(
+    captured: Option<[f32; crate::track::FX_SLOT_COUNT]>,
+    with_kit: bool,
+    previous: [f32; crate::track::FX_SLOT_COUNT],
+) -> Option<[f32; crate::track::FX_SLOT_COUNT]> {
+    captured.or_else(|| with_kit.then_some(previous))
+}
+
 /// Write one lane's captured sound (13 standards + algo + specials) into its
 /// slot. Shared by the Instrument-preset and Pattern-preset apply paths.
 #[allow(clippy::too_many_arguments)]
@@ -837,6 +862,10 @@ fn apply_pattern(
     setter: &ParamSetter,
     preset: &presets::PatternPreset,
 ) {
+    let previous_sends: [[f32; crate::track::FX_SLOT_COUNT]; crate::track::MAX_TRACKS] =
+        PersistentField::<TrackLayoutState>::map(&params.track_layout, |s| {
+            std::array::from_fn(|slot| s.slots[slot].fx_send)
+        });
     let with_kit = state
         .preset_browser
         .as_ref()
@@ -916,6 +945,11 @@ fn apply_pattern(
             snd.instrument_image.as_deref(),
         );
         write_slot_inserts(params, slot, snd.inserts);
+        // Installing the kit replaces the layout. For an older pattern with no
+        // captured sends, restore the pre-kit values so `None` really leaves
+        // the lane's sends unchanged. Without a kit, `None` writes nothing.
+        let sends = sends_to_restore(snd.sends, with_kit, previous_sends[slot]);
+        write_slot_sends(params, slot, sends);
     }
     if !preset.sounds.is_empty() {
         sound_settings.bump_version();
@@ -1005,5 +1039,28 @@ mod starting_pattern_tests {
         assert_eq!(preset.kit.iter().filter(|k| **k >= 0).count(), 4);
         assert_eq!(preset.sounds.len(), 4);
         assert!(preset.step_masks.iter().any(|m| *m != 0));
+    }
+
+    #[test]
+    fn pattern_sends_restore_and_legacy_patterns_leave_them_alone() {
+        assert_eq!(
+            sends_to_restore(Some([0.8, 0.9]), true, [0.2, 0.3]),
+            Some([0.8, 0.9])
+        );
+        assert_eq!(sends_to_restore(None, true, [0.2, 0.3]), Some([0.2, 0.3]));
+        assert_eq!(sends_to_restore(None, false, [0.2, 0.3]), None);
+
+        let params = DrumFlashParams::default();
+        let mut layout = TrackLayoutState::modular_default_layout();
+        layout.slots[0].fx_send = [0.2, 0.3];
+        PersistentField::<TrackLayoutState>::set(&params.track_layout, layout);
+
+        write_slot_sends(&params, 0, Some([0.8, 1.4]));
+        assert_eq!(params.track_layout.state.fx_send(0, 0), 0.8);
+        assert_eq!(params.track_layout.state.fx_send(0, 1), 1.0);
+
+        write_slot_sends(&params, 0, None);
+        assert_eq!(params.track_layout.state.fx_send(0, 0), 0.8);
+        assert_eq!(params.track_layout.state.fx_send(0, 1), 1.0);
     }
 }
