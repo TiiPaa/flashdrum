@@ -360,6 +360,8 @@ pub struct DrumFlashVst {
     sequencer: Sequencer,
     synthesizer: DrumSynthesizer,
     sample_rate: f32,
+    /// [366] Pending NoteOff of each MIDI Out lane, allowing gates to span blocks.
+    pending_midi_out_note_offs: [PendingMidiOutNoteOff; crate::track::MAX_TRACKS],
     current_step: Arc<AtomicU32>,
     current_steps: Arc<[AtomicU32; crate::track::MAX_TRACKS]>,
     pattern: Arc<SharedPattern>,
@@ -2358,6 +2360,7 @@ impl Default for DrumFlashVst {
             sequencer: Sequencer::new(pattern.clone()),
             synthesizer,
             sample_rate: 44100.0,
+            pending_midi_out_note_offs: [PendingMidiOutNoteOff::default(); crate::track::MAX_TRACKS],
             current_step: Arc::new(AtomicU32::new(0)),
             current_steps: Arc::new(std::array::from_fn(|_| AtomicU32::new(0))),
             last_step_masks: default_masks,
@@ -2429,6 +2432,56 @@ fn midi_out_channel(settings: &synthesis::MidiOutSettings, global_channel: u8) -
     } else {
         global_channel
     }
+}
+
+#[derive(Clone, Copy, Default)]
+struct PendingMidiOutNoteOff {
+    remaining_samples: u32,
+    note: u8,
+    channel: u8,
+}
+
+impl PendingMidiOutNoteOff {
+    fn advance(&mut self) -> Option<(u8, u8)> {
+        if self.remaining_samples == 0 {
+            return None;
+        }
+        self.remaining_samples -= 1;
+        (self.remaining_samples == 0).then_some((self.note, self.channel))
+    }
+}
+
+/// [366] Convert MIDI Out's Length setting to a gate that may span audio blocks.
+fn midi_out_gate_samples(sample_rate: f32, length_ms: f32) -> u32 {
+    let length_ms = if length_ms.is_finite() {
+        length_ms.clamp(1.0, 1000.0)
+    } else {
+        1.0
+    };
+    if sample_rate.is_finite() && sample_rate > 0.0 {
+        (sample_rate * length_ms * 0.001)
+            .round()
+            .max(1.0)
+            .min(u32::MAX as f32) as u32
+    } else {
+        1
+    }
+}
+
+/// [367] Velocity sets the base strength. The sequencer's 0.8 is neutral;
+/// Humanize keeps its relative variation around the chosen MIDI value.
+fn midi_out_velocity(base: f32, trigger_velocity: f32) -> f32 {
+    let base = if base.is_finite() {
+        base.clamp(1.0, 127.0)
+    } else {
+        100.0
+    };
+    let variation = if trigger_velocity.is_finite() {
+        (trigger_velocity / 0.8).max(0.0)
+    } else {
+        1.0
+    };
+    (base / 127.0 * variation).clamp(0.0, 1.0)
 }
 
 /// Resolve MIDI Out's global + per-step settings into raw MIDI messages.
@@ -2840,18 +2893,32 @@ impl DrumFlashVst {
                 .publish_lane_hit(slot_idx, velocity);
         }
         let (lane_note, global_channel) = self.resolve_midi_output_for_slot(slot_idx);
-        // [95] MIDI Out's Note and Channel are sound settings: the step's
-        // p-lock wins over the lane/global values, as for its CCs and Program.
-        let (note, channel) = if voice == synthesis::DrumVoice::MidiOut {
+        // [95] MIDI Out's Note, Channel, Length and Velocity are sound settings:
+        // the step's p-lock wins over lane/global values, as for its CCs and Program.
+        let (note, channel, length_ms, output_velocity) = if voice == synthesis::DrumVoice::MidiOut {
             let midi = synthesis::MidiOutSettings::from(settings);
             (
                 midi_byte(midi.note),
                 midi_out_channel(&midi, global_channel),
+                midi.length_ms,
+                midi_out_velocity(midi.velocity, velocity),
             )
         } else {
-            (lane_note, global_channel)
+            (lane_note, global_channel, 1.0, velocity)
         };
         if voice == synthesis::DrumVoice::MidiOut {
+            // [366] A MIDI Out lane is monophonic: close its previous note before
+            // the new hit, so its later pending NoteOff cannot cut the new note.
+            let pending = self.pending_midi_out_note_offs[slot_idx];
+            if pending.remaining_samples > 0 {
+                context.send_event(NoteEvent::NoteOff {
+                    timing: sample_idx as u32,
+                    voice_id: None,
+                    channel: pending.channel,
+                    note: pending.note,
+                    velocity: 0.0,
+                });
+            }
             let timing = sample_idx as u32;
             emit_midi_out_control_messages(&settings, |message| match message {
                 MidiOutMessage::ProgramChange(program) => {
@@ -2876,15 +2943,23 @@ impl DrumFlashVst {
             voice_id: None,
             channel,
             note,
-            velocity,
+            velocity: output_velocity,
         });
-        context.send_event(NoteEvent::NoteOff {
-            timing: sample_idx as u32,
-            voice_id: None,
-            channel,
-            note,
-            velocity: 0.0,
-        });
+        if voice == synthesis::DrumVoice::MidiOut {
+            self.pending_midi_out_note_offs[slot_idx] = PendingMidiOutNoteOff {
+                remaining_samples: midi_out_gate_samples(self.sample_rate, length_ms),
+                note,
+                channel,
+            };
+        } else {
+            context.send_event(NoteEvent::NoteOff {
+                timing: sample_idx as u32,
+                voice_id: None,
+                channel,
+                note,
+                velocity: 0.0,
+            });
+        }
     }
 }
 
@@ -3528,6 +3603,26 @@ impl DrumFlashVst {
             })
         };
         solo_window
+    }
+
+    /// [366] Per sample: emit the MIDI Out NoteOffs whose gates have elapsed.
+    /// Fixed per-lane state, no allocation; a long gate simply crosses blocks.
+    fn fire_midi_out_note_offs(
+        &mut self,
+        sample_idx: usize,
+        context: &mut impl ProcessContext<Self>,
+    ) {
+        for pending in &mut self.pending_midi_out_note_offs {
+            if let Some((note, channel)) = pending.advance() {
+                context.send_event(NoteEvent::NoteOff {
+                    timing: sample_idx as u32,
+                    voice_id: None,
+                    channel,
+                    note,
+                    velocity: 0.0,
+                });
+            }
+        }
     }
 
     /// Per sample: fire the delayed triggers that are due.
@@ -4315,6 +4410,7 @@ impl Plugin for DrumFlashVst {
         // [302] Each lane's output peak over the block, for the lane meters.
         let mut lane_peaks = [0.0f32; crate::track::MAX_TRACKS];
         for (sample_idx, mut channel_samples) in buffer.iter_samples().enumerate() {
+            self.fire_midi_out_note_offs(sample_idx, context);
             self.fire_pending_triggers(sample_idx, &slot_voices, context);
 
             if use_internal_sequencer {
@@ -6090,6 +6186,8 @@ mod tests {
             (5, 111.0),
             (14, 67.0),
             (15, 3.0),
+            (16, 25.0),
+            (17, 90.0),
         ] {
             let field = crate::param_id::ParamId::Special(special)
                 .plock_field()
@@ -6103,6 +6201,9 @@ mod tests {
         let midi = synthesis::MidiOutSettings::from(settings);
         assert_eq!(midi.note, 67.0);
         assert_eq!(midi_out_channel(&midi, 9), 2);
+        assert_eq!(midi.length_ms, 25.0);
+        assert_eq!(midi.velocity, 90.0);
+        assert!((midi_out_velocity(midi.velocity, 0.8) - 90.0 / 127.0).abs() < 1.0e-6);
         let mut messages = Vec::new();
         emit_midi_out_control_messages(&settings, |message| messages.push(message));
         assert_eq!(
@@ -6133,6 +6234,58 @@ mod tests {
     #[test]
     fn midi_output_configuration_accepts_ccs_and_program_change() {
         assert_eq!(DrumFlashVst::MIDI_OUTPUT, MidiConfig::MidiCCs);
+    }
+
+    #[test]
+    fn midi_out_note_length_is_in_samples_and_may_span_audio_blocks() {
+        assert_eq!(midi_out_gate_samples(48_000.0, 1.0), 48);
+        assert_eq!(midi_out_gate_samples(44_100.0, 1.0), 44);
+        assert_eq!(midi_out_gate_samples(48_000.0, 10.0), 480);
+        assert_eq!(midi_out_gate_samples(48_000.0, 1000.0), 48_000);
+        // Invalid or out-of-range settings retain a safe, audible gate.
+        assert_eq!(midi_out_gate_samples(48_000.0, f32::NAN), 48);
+        assert_eq!(midi_out_gate_samples(f32::NAN, 10.0), 1);
+        assert_eq!(midi_out_gate_samples(48_000.0, 0.0), 48);
+        assert_eq!(midi_out_gate_samples(48_000.0, 2000.0), 48_000);
+
+        // The pending off fires after the full gate, even when that spans blocks.
+        let mut pending = PendingMidiOutNoteOff {
+            remaining_samples: midi_out_gate_samples(48_000.0, 10.0),
+            note: 40,
+            channel: 0,
+        };
+        for _ in 0..479 {
+            assert!(pending.advance().is_none());
+        }
+        assert_eq!(pending.advance(), Some((40, 0)));
+        assert!(pending.advance().is_none());
+    }
+
+    #[test]
+    fn midi_out_velocity_sets_the_base_and_keeps_humanize_relative() {
+        assert!((midi_out_velocity(100.0, 0.8) - 100.0 / 127.0).abs() < 1.0e-6);
+        assert!((midi_out_velocity(100.0, 0.4) - 50.0 / 127.0).abs() < 1.0e-6);
+        assert_eq!(midi_out_velocity(127.0, 0.8), 1.0);
+        assert!((midi_out_velocity(f32::NAN, 0.8) - 100.0 / 127.0).abs() < 1.0e-6);
+        assert!((midi_out_velocity(100.0, f32::NAN) - 100.0 / 127.0).abs() < 1.0e-6);
+        assert_eq!(midi_out_velocity(127.0, 1.0), 1.0, "clamped at full scale");
+    }
+
+    #[test]
+    fn midi_out_lanes_saved_without_length_and_velocity_get_their_defaults() {
+        let mut vst = DrumFlashVst::default();
+        vst.sound_settings_state.reset_slot_to_defaults(
+            0,
+            crate::track::TrackInstrumentKind::MidiOut,
+            0.0,
+        );
+        vst.sound_settings_state.instruments[0].set_special(16, 0.0);
+        vst.sound_settings_state.instruments[0].set_special(17, 0.0);
+        let mut voices = [None; crate::track::MAX_TRACKS];
+        voices[0] = Some(synthesis::DrumVoice::MidiOut as usize);
+        vst.seed_late_specials(&voices);
+        assert_eq!(vst.sound_settings_state.instruments[0].special_value(16), 1.0);
+        assert_eq!(vst.sound_settings_state.instruments[0].special_value(17), 100.0);
     }
 
     #[test]

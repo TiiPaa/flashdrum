@@ -23,6 +23,10 @@ pub struct MidiOutSettings {
     pub note: f32,
     /// 0 = follow the global channel; 1..16 = per-instrument override.
     pub channel: f32,
+    /// [366] NoteOn-to-NoteOff duration in milliseconds.
+    pub length_ms: f32,
+    /// [367] Base MIDI velocity, 1..127.
+    pub velocity: f32,
     pub program_enabled: f32,
     pub program: f32,
     pub algo: u8,
@@ -57,6 +61,8 @@ impl From<VoiceSettings> for MidiOutSettings {
             cc_value,
             note: v.special[14],
             channel: v.special[15],
+            length_ms: v.special[16],
+            velocity: v.special[17],
             program_enabled: v.special[12],
             program: v.special[13],
             algo: v.algo,
@@ -76,6 +82,8 @@ impl From<MidiOutSettings> for VoiceSettings {
         special[13] = s.program;
         special[14] = s.note;
         special[15] = s.channel;
+        special[16] = s.length_ms;
+        special[17] = s.velocity;
         Self {
             frequency: s.frequency,
             attack: s.attack,

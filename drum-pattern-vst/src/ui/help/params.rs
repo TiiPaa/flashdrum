@@ -148,6 +148,12 @@ pub fn special(name: &str) -> &'static str {
     if name == "midi_out_channel" {
         return "Channel: Global follows Flash Drum's global MIDI channel. Choose 1-16 to override it for this instrument, globally or with a step p-lock.";
     }
+    if name == "midi_out_length" {
+        return "Length: duration of the played note in milliseconds (1-1000 ms). Can be locked per step. A new hit closes the lane's previous note first.";
+    }
+    if name == "midi_out_velocity" {
+        return "Velocity: base strength of the note (1-127), globally or locked per step. Humanize modulates around this value; at 0, the displayed velocity is sent unchanged.";
+    }
     if name == "midi_out_program_on" {
         return "Program Change: on = the selected program is sent at every active step, before the CCs and the note. A step p-lock can switch it on or off independently.";
     }

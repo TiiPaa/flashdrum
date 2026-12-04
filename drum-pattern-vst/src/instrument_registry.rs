@@ -209,7 +209,7 @@ pub struct SpecialParamDef {
 
 /// [287] Specials added after sessions existed: an older lane stores 0 for
 /// them, below their minimum. `DrumFlashVst::seed_late_specials` reseeds those.
-pub const LATE_SPECIALS: [&str; 12] = [
+pub const LATE_SPECIALS: [&str; 14] = [
     "tom_resonance",
     // [94] The Toms' Pitch LFO Rate: an older tom lane holds 0, below the minimum.
     "tom_pitch_lfo_rate",
@@ -224,6 +224,10 @@ pub const LATE_SPECIALS: [&str; 12] = [
     "rumble_reverb_size",
     "rumble_reverb_motion",
     "rumble_reverb_blur",
+    // [366] MIDI Out Note Length: older lanes get the validated 1 ms gate.
+    "midi_out_length",
+    // [367] MIDI Out Velocity: older lanes get the 100 base velocity.
+    "midi_out_velocity",
 ];
 
 /// [286] The Rumble's Echo note values: the same menu as the delay's Sync.
@@ -455,6 +459,34 @@ const fn sp_discrete(
         family,
         continuous: false,
         unit: None,
+        curve: 1.0,
+        options: None,
+        display: SpecialValueDisplay::Number,
+        group: None,
+    }
+}
+
+/// Discrete special parameter with a display unit ([366]).
+const fn sp_discrete_unit(
+    name: &'static str,
+    label: &'static str,
+    default: f32,
+    min: f32,
+    max: f32,
+    special_index: usize,
+    family: ParamFamily,
+    unit: &'static str,
+) -> SpecialParamDef {
+    SpecialParamDef {
+        name,
+        label,
+        default,
+        min,
+        max,
+        special_index,
+        family,
+        continuous: false,
+        unit: Some(unit),
         curve: 1.0,
         options: None,
         display: SpecialValueDisplay::Number,
@@ -5431,6 +5463,8 @@ pub const INSTRUMENTS: [InstrumentDef; DrumVoice::COUNT] = [
                 ParamFamily::Midi,
                 &["Global", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"],
             ),
+            sp_discrete_unit("midi_out_length", "Length", 1.0, 1.0, 1000.0, 16, ParamFamily::Midi, " ms"),
+            sp_discrete("midi_out_velocity", "Velocity", 100.0, 1.0, 127.0, 17, ParamFamily::Midi),
             sp_discrete("midi_out_cc1_on", "CC 1", 0.0, 0.0, 1.0, 0, ParamFamily::Midi),
             sp_discrete("midi_out_cc1_number", "CC 1 Number", 1.0, 0.0, 127.0, 1, ParamFamily::Midi),
             sp_discrete("midi_out_cc1_value", "CC 1 Value", 0.0, 0.0, 127.0, 2, ParamFamily::Midi),
@@ -5672,23 +5706,34 @@ mod tests {
         assert_eq!(def.full_name, "MIDI Out");
         assert_eq!(def.midi_note, 60);
         assert!(def.standard_params.is_empty());
-        assert_eq!(def.special_params.len(), 16);
+        assert_eq!(def.special_params.len(), 18);
         for param in def.special_params {
             assert!(!param.continuous, "{} must not morph", param.name);
-            let expected_max = if matches!(param.special_index, 0 | 3 | 6 | 9 | 12) {
-                1.0
-            } else if param.special_index == 15 {
-                16.0
+            let (expected_min, expected_max) = if param.special_index == 16 {
+                (1.0, 1000.0)
+            } else if param.special_index == 17 {
+                (1.0, 127.0)
             } else {
-                127.0
+                let max = if matches!(param.special_index, 0 | 3 | 6 | 9 | 12) {
+                    1.0
+                } else if param.special_index == 15 {
+                    16.0
+                } else {
+                    127.0
+                };
+                (0.0, max)
             };
             assert_eq!(
                 (param.min, param.max),
-                (0.0, expected_max),
+                (expected_min, expected_max),
                 "{}",
                 param.name
             );
         }
+        let length = def.special_params.iter().find(|p| p.name == "midi_out_length").unwrap();
+        assert_eq!((length.default, length.unit), (1.0, Some(" ms")));
+        let velocity = def.special_params.iter().find(|p| p.name == "midi_out_velocity").unwrap();
+        assert_eq!(velocity.default, 100.0);
     }
 
     #[test]
@@ -5883,6 +5928,7 @@ mod tests {
                 ("rumble_highpass", " Hz"),
                 ("rumble_lowpass", " Hz"),
                 ("rumble_release", " ms"),
+                ("midi_out_length", " ms"),
                 ("ion_drop", " Hz"),
                 ("ion_bloom", " %"),
                 ("ion_impact", " %"),
